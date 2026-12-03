@@ -41,6 +41,21 @@ warnings and skipped-block counts now surface in the UI and logs. The test suite
   messages.
 - The Keyboard shortcuts page documents the customization flow and the overrides file format.
 
+## 1.17.1 — December 3, 2026
+
+### Fixed
+
+- Durations are displayed in a human-readable form everywhere ("740ms", "5s 900ms", "3m 32s",
+  "1h 4m") instead of raw milliseconds: compact and full Statement/Procedure/Trigger Finish cards
+  (including the failed variants), and the session/connection lifetime on Trace finish and Detach.
+
+### Added
+
+- A warning toast with an **Open log** button replaces the success toast when a file loads with
+  skipped blocks, and the file card shows a yellow "−N" badge next to the event count.
+- Log archives rotate by size too: daily archives are compressed to `*.log.gz`, 10 MB each,
+  30 kept.
+
 ## 1.16.0 — November 18, 2026
 
 This release combines parser correctness fixes from a full code review with interface
