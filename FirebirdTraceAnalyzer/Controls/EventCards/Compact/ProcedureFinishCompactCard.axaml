@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:loc="clr-namespace:FirebirdTraceAnalyzer.Localization"
+        xmlns:converters="clr-namespace:FirebirdTraceAnalyzer.Converters"
+                     xmlns:loc="clr-namespace:FirebirdTraceAnalyzer.Localization"
         xmlns:events="using:FirebirdTraceAnalyzer.Controls.EventCards.Compact">
     <Design.PreviewWith>
         <Border Padding="10" Width="700">
@@ -27,14 +28,9 @@
                                        Text="{TemplateBinding ProcedureName}"
                                        FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                        Foreground="{DynamicResource TextPrimaryBrush}" />
-                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding ExecuteMs, RelativeSource={RelativeSource TemplatedParent}}"
-                                           FontFamily="Consolas" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextPrimaryBrush}" />
-                                <TextBlock Text="ms" VerticalAlignment="Center"
-                                           FontFamily="Consolas" FontSize="11"
-                                           Foreground="{DynamicResource TextMutedBrush}" />
-                            </StackPanel>
+                            <TextBlock Grid.Column="3" Text="{Binding ExecuteMs, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static converters:DurationConverter.Instance}}"
+                                       FontFamily="Consolas" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
                             <TextBlock Grid.Column="4" VerticalAlignment="Center"
                                        Text="{Binding Timestamp, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0:HH:mm:ss.fff}'}"
                                        FontFamily="Consolas" FontSize="11"

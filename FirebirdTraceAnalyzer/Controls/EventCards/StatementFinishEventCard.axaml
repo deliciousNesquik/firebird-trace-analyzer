@@ -1,5 +1,6 @@
 ﻿<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:converters="clr-namespace:FirebirdTraceAnalyzer.Converters"
         xmlns:loc="clr-namespace:FirebirdTraceAnalyzer.Localization"
         xmlns:events="using:FirebirdTraceAnalyzer.Controls.EventCards"
         xmlns:controls="using:FirebirdTraceAnalyzer.Controls"
@@ -198,14 +199,14 @@
                                   ColumnSpacing="30">
                                 <StackPanel Spacing="4">
                                     <StackPanel Orientation="Horizontal" Spacing="5">
-                                        <TextBlock Text="{loc:Tr EventCard.ElapsedMs}"
+                                        <TextBlock Text="{loc:Tr EventCard.Elapsed}"
                                                    FontSize="11"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <controls:InfoTip
-                                            Text="{loc:Tr EventCard.Info.ElapsedMs}"/>
+                                            Text="{loc:Tr EventCard.Info.Elapsed}"/>
                                     </StackPanel>
                                     
-                                    <TextBlock Text="{TemplateBinding ExecuteMs}"
+                                    <TextBlock Text="{Binding ExecuteMs, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static converters:DurationConverter.Instance}}"
                                                FontWeight="Bold"
                                                FontFamily="Consolas" />
                                 </StackPanel>

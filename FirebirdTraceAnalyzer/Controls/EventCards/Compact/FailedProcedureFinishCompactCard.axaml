@@ -32,15 +32,10 @@
                                 <TextBlock Text="{loc:Tr EventCard.Compact.Failed}"
                                            FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
                                            Foreground="{DynamicResource FailedProcedureFinishEventBrush}" />
-                                <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center"
-                                            IsVisible="{Binding ExecuteMs, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static converters:CountToVisibilityConverter.Instance}}">
-                                    <TextBlock Text="{Binding ExecuteMs, RelativeSource={RelativeSource TemplatedParent}}"
-                                               FontFamily="Consolas" FontSize="13" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    <TextBlock Text="ms" VerticalAlignment="Center"
-                                               FontFamily="Consolas" FontSize="11"
-                                               Foreground="{DynamicResource TextMutedBrush}" />
-                                </StackPanel>
+                                <TextBlock Text="{Binding ExecuteMs, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static converters:DurationConverter.Instance}}"
+                                           FontFamily="Consolas" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           IsVisible="{Binding ExecuteMs, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static converters:CountToVisibilityConverter.Instance}}" />
                             </StackPanel>
                             <TextBlock Grid.Column="4" VerticalAlignment="Center"
                                        Text="{Binding Timestamp, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0:HH:mm:ss.fff}'}"

@@ -38,14 +38,9 @@
                                     </Run.Text>
                                 </Run>
                             </TextBlock>
-                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding ExecuteMs, RelativeSource={RelativeSource TemplatedParent}}"
-                                           FontFamily="Consolas" FontSize="13" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextPrimaryBrush}" />
-                                <TextBlock Text="ms" VerticalAlignment="Center"
-                                           FontFamily="Consolas" FontSize="11"
-                                           Foreground="{DynamicResource TextMutedBrush}" />
-                            </StackPanel>
+                            <TextBlock Grid.Column="3" Text="{Binding ExecuteMs, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static converters:DurationConverter.Instance}}"
+                                       FontFamily="Consolas" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
                             <TextBlock Grid.Column="4" VerticalAlignment="Center"
                                        Text="{Binding Timestamp, RelativeSource={RelativeSource TemplatedParent}, StringFormat='{}{0:HH:mm:ss.fff}'}"
                                        FontFamily="Consolas" FontSize="11"
