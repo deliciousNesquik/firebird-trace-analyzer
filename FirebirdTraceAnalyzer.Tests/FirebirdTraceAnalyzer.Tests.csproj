@@ -20,6 +20,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FirebirdTraceAnalyzer\FirebirdTraceAnalyzer.csproj" />
+
+    <!-- Страж словарей локализации: тестируем те же файлы, что уходят в приложение -->
+    <Content Include="..\FirebirdTraceAnalyzer\Assets\i18n\en.json" Link="i18n\en.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\FirebirdTraceAnalyzer\Assets\i18n\ru.json" Link="i18n\ru.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
 </Project>

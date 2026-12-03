@@ -364,7 +364,7 @@
   "Main.ViewCompact": "Compact view",
   "Main.ViewFull": "Full view",
   "EventCard.Elapsed": "ELAPSED",
-  "EventCard.Info.Elapsed": "Total execution time of the operation."
+  "EventCard.Info.Elapsed": "Total execution time of the operation.",
   "EventCard.Compact.Attach": "Attach",
   "EventCard.Compact.Detach": "Detach",
   "EventCard.Compact.TraceStart": "Trace started",

@@ -364,7 +364,7 @@
   "Main.ViewCompact": "Компактный вид",
   "Main.ViewFull": "Полный вид",
   "EventCard.Elapsed": "ВРЕМЯ",
-  "EventCard.Info.Elapsed": "Общее время выполнения операции."
+  "EventCard.Info.Elapsed": "Общее время выполнения операции.",
   "EventCard.Compact.Attach": "Подключение",
   "EventCard.Compact.Detach": "Отключение",
   "EventCard.Compact.TraceStart": "Трассировка начата",
