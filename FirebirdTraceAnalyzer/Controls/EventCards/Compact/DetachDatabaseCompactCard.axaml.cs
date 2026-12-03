@@ -8,11 +8,11 @@ namespace FirebirdTraceAnalyzer.Controls.EventCards.Compact;
 /// </summary>
 public class DetachDatabaseCompactCard : ConnectedEventCardBase
 {
-    public static readonly StyledProperty<TimeSpan?> DurationProperty =
-        AvaloniaProperty.Register<DetachDatabaseCompactCard, TimeSpan?>(nameof(Duration));
+    public static readonly StyledProperty<long?> DurationProperty =
+        AvaloniaProperty.Register<DetachDatabaseCompactCard, long?>(nameof(Duration));
 
     /// <summary>Время жизни подключения (может быть null, если attach нет в файле).</summary>
-    public TimeSpan? Duration
+    public long? Duration
     {
         get => GetValue(DurationProperty);
         set => SetValue(DurationProperty, value);

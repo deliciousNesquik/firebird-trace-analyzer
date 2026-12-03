@@ -91,7 +91,7 @@ public sealed class ReportProjectionSortTests
         static EventBase WithDuration(int traceId, int? seconds)
         {
             var evt = Stmt(traceId, 10);
-            evt.Duration = seconds is null ? null : TimeSpan.FromSeconds(seconds.Value);
+            evt.Duration = seconds is null ? null : seconds.Value * 1000L;
             return evt;
         }
 
@@ -117,8 +117,8 @@ public sealed class ReportProjectionSortTests
             var keys = NewService().BuildTable(template, events).Rows.Select(r => r[0]).ToList();
 
             object?[] expected = descending
-                ? [TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(5), null]
-                : [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(60), null];
+                ? [60_000L, 20_000L, 5_000L, null]
+                : [5_000L, 20_000L, 60_000L, null];
             Assert.Equal(expected, keys);
         }
     }

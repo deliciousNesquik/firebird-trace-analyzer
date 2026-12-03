@@ -4,7 +4,7 @@ using Avalonia.Data.Converters;
 namespace FirebirdTraceAnalyzer.Converters;
 
 /// <summary>
-/// Форматирует <see cref="TimeSpan"/> в компактную человекочитаемую длительность:
+/// Форматирует длительность в миллисекундах (int/long) в компактную человекочитаемую строку:
 /// "740ms", "5s 900ms", "3m 32s", "1h 4m". null / отрицательное → пустая строка.
 /// </summary>
 public sealed class DurationConverter : IValueConverter
@@ -13,19 +13,36 @@ public sealed class DurationConverter : IValueConverter
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is not TimeSpan d || d < TimeSpan.Zero)
+        long? ms = value switch
+        {
+            int i => i,
+            long l => l,
+            _ => null,
+        };
+
+        if (ms is not { } d || d < 0)
             return string.Empty;
 
-        if (d.TotalMilliseconds < 1000)
-            return $"{(int)d.TotalMilliseconds}ms";
+        if (d < 1000)
+            return $"{d}ms";
 
-        if (d.TotalSeconds < 60)
-            return d.Milliseconds > 0 ? $"{d.Seconds}s {d.Milliseconds}ms" : $"{d.Seconds}s";
+        if (d < 60_000)
+        {
+            var seconds = d / 1000;
+            var remainder = d % 1000;
+            return remainder > 0 ? $"{seconds}s {remainder}ms" : $"{seconds}s";
+        }
 
-        if (d.TotalMinutes < 60)
-            return d.Seconds > 0 ? $"{(int)d.TotalMinutes}m {d.Seconds}s" : $"{(int)d.TotalMinutes}m";
+        if (d < 3_600_000)
+        {
+            var minutes = d / 60_000;
+            var remainderSeconds = d % 60_000 / 1000;
+            return remainderSeconds > 0 ? $"{minutes}m {remainderSeconds}s" : $"{minutes}m";
+        }
 
-        return d.Minutes > 0 ? $"{(int)d.TotalHours}h {d.Minutes}m" : $"{(int)d.TotalHours}h";
+        var hours = d / 3_600_000;
+        var remainderMinutes = d % 3_600_000 / 60_000;
+        return remainderMinutes > 0 ? $"{hours}h {remainderMinutes}m" : $"{hours}h";
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

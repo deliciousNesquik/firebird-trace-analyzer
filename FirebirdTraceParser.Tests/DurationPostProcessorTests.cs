@@ -50,7 +50,7 @@ public class DurationPostProcessorTests
 
         DurationPostProcessor.Apply(events);
 
-        Assert.Equal(TimeSpan.FromMilliseconds(5900), fini.Duration);
+        Assert.Equal(5900L, fini.Duration);
     }
 
     [Fact]
@@ -93,8 +93,8 @@ public class DurationPostProcessorTests
 
         DurationPostProcessor.Apply(events);
 
-        Assert.Equal(TimeSpan.FromSeconds(10), finiA.Duration);
-        Assert.Equal(TimeSpan.FromSeconds(3), finiB.Duration);
+        Assert.Equal(10_000L, finiA.Duration);
+        Assert.Equal(3_000L, finiB.Duration);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class DurationPostProcessorTests
 
         DurationPostProcessor.Apply(events);
 
-        Assert.Equal(TimeSpan.FromMilliseconds(2500), detach.Duration);
+        Assert.Equal(2500L, detach.Duration);
     }
 
     [Fact]
@@ -131,8 +131,8 @@ public class DurationPostProcessorTests
 
         DurationPostProcessor.Apply(events);
 
-        Assert.Equal(TimeSpan.FromSeconds(1), firstDetach.Duration);
-        Assert.Equal(TimeSpan.FromSeconds(3), secondDetach.Duration);
+        Assert.Equal(1_000L, firstDetach.Duration);
+        Assert.Equal(3_000L, secondDetach.Duration);
     }
 
     [Fact]
@@ -151,8 +151,8 @@ public class DurationPostProcessorTests
 
         DurationPostProcessor.Apply(events);
 
-        Assert.Equal(TimeSpan.FromSeconds(5), detach1.Duration);
-        Assert.Equal(TimeSpan.FromSeconds(2), detach2.Duration);
+        Assert.Equal(5_000L, detach1.Duration);
+        Assert.Equal(2_000L, detach2.Duration);
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public class DurationPostProcessorTests
         Assert.Null(detach.Duration); // по одному файлу пары нет
 
         DurationPostProcessor.Apply(file1.Concat(file2).ToList());
-        Assert.Equal(TimeSpan.FromSeconds(30), detach.Duration);
+        Assert.Equal(30_000L, detach.Duration);
     }
 
     [Fact]
@@ -178,7 +178,7 @@ public class DurationPostProcessorTests
 
         DurationPostProcessor.Apply(file2.Concat(file1).ToList());
 
-        Assert.Equal(TimeSpan.FromSeconds(30), detach.Duration);
+        Assert.Equal(30_000L, detach.Duration);
     }
 
     [Fact]
@@ -189,7 +189,7 @@ public class DurationPostProcessorTests
         var file2 = new EventBase[] { detach };
 
         DurationPostProcessor.Apply(file1.Concat(file2).ToList());
-        Assert.Equal(TimeSpan.FromSeconds(30), detach.Duration);
+        Assert.Equal(30_000L, detach.Duration);
 
         DurationPostProcessor.Apply(file2); // файл с ATTACH закрыт
         Assert.Null(detach.Duration);
@@ -205,9 +205,9 @@ public class DurationPostProcessorTests
         Assert.Null(detach.Duration);
         var single = Assert.Single(results);
         Assert.Same(detach, single.Event);
-        Assert.Equal(TimeSpan.FromSeconds(2), single.Duration);
+        Assert.Equal(2_000L, single.Duration);
 
         DurationPostProcessor.Assign(results);
-        Assert.Equal(TimeSpan.FromSeconds(2), detach.Duration);
+        Assert.Equal(2_000L, detach.Duration);
     }
 }

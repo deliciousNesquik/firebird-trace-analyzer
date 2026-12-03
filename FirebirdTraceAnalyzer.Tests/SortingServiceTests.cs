@@ -152,7 +152,7 @@ public sealed class SortingServiceTests
     private static EventBase WithDuration(int traceId, int? seconds)
     {
         var evt = AtId(T1, traceId);
-        evt.Duration = seconds is null ? null : TimeSpan.FromSeconds(seconds.Value);
+        evt.Duration = seconds is null ? null : seconds.Value * 1000L;
         return evt;
     }
 

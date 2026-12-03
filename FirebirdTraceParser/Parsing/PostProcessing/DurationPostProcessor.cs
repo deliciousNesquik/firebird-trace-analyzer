@@ -76,7 +76,7 @@ public static class DurationPostProcessor
             result.Event.Duration = result.Duration;
     }
 
-    private static TimeSpan? ProcessLifetime(
+    private static long? ProcessLifetime(
         Dictionary<(int TraceId, string HexTraceId), ProcessStart> processes, TraceFinishEvent fini)
     {
         var key = (fini.TraceId, fini.HexTraceId);
@@ -84,20 +84,27 @@ public static class DurationPostProcessor
             return null;
 
         processes.Remove(key);
-        return start.AttachSeen ? NonNegative(fini.Timestamp - start.StartedAt) : null;
+        return start.AttachSeen ? NonNegativeMs(fini.Timestamp - start.StartedAt) : null;
     }
 
-    private static TimeSpan? ConnectionLifetime(
+    private static long? ConnectionLifetime(
         Dictionary<(string DatabasePath, long AttachmentId), DateTime> attaches, DetachDatabaseEvent detach)
     {
         var key = (detach.Attachment.DatabasePath, detach.Attachment.AttachmentId);
         if (!attaches.Remove(key, out var attachedAt))
             return null;
 
-        return NonNegative(detach.Timestamp - attachedAt);
+        return NonNegativeMs(detach.Timestamp - attachedAt);
     }
 
-    private static TimeSpan? NonNegative(TimeSpan value) => value >= TimeSpan.Zero ? value : null;
+    /// <summary>Дельта в целых миллисекундах; отрицательная (некорректный порядок) → null.</summary>
+    private static long? NonNegativeMs(TimeSpan value)
+    {
+        if (value < TimeSpan.Zero)
+            return null;
+
+        return (long)Math.Round(value.TotalMilliseconds);
+    }
 
     private static bool IsChronological(IReadOnlyList<EventBase> events)
     {
@@ -111,5 +118,5 @@ public static class DurationPostProcessor
     private readonly record struct ProcessStart(int SessionId, DateTime StartedAt, bool AttachSeen);
 }
 
-/// <summary>Вычисленная длительность для события (null — пару честно посчитать нельзя).</summary>
-public readonly record struct DurationResult(EventBase Event, TimeSpan? Duration);
+/// <summary>Вычисленная длительность для события в мс (null — пару честно посчитать нельзя).</summary>
+public readonly record struct DurationResult(EventBase Event, long? Duration);

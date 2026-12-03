@@ -11,8 +11,8 @@ public class TraceFiniCompactCard : EventCardBase
     public static readonly StyledProperty<int> SessionIdProperty =
         AvaloniaProperty.Register<TraceFiniCompactCard, int>(nameof(SessionId), 0);
 
-    public static readonly StyledProperty<TimeSpan?> DurationProperty =
-        AvaloniaProperty.Register<TraceFiniCompactCard, TimeSpan?>(nameof(Duration));
+    public static readonly StyledProperty<long?> DurationProperty =
+        AvaloniaProperty.Register<TraceFiniCompactCard, long?>(nameof(Duration));
 
     public int SessionId
     {
@@ -21,7 +21,7 @@ public class TraceFiniCompactCard : EventCardBase
     }
 
     /// <summary>Длительность сессии (может быть null, если начала сессии нет в файле).</summary>
-    public TimeSpan? Duration
+    public long? Duration
     {
         get => GetValue(DurationProperty);
         set => SetValue(DurationProperty, value);

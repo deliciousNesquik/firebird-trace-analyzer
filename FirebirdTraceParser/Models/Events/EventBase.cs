@@ -32,10 +32,11 @@ public class EventBase
     /// процесса в trace‑сессии (null, если его начало не видно в логе), для <see cref="Events.DetachDatabaseEvent"/> —
     /// время жизни подключения (пара может лежать в разных файлах); для остальных событий null.
     /// Производное поле — считается пост-проходом по общему списку всех загруженных файлов
-    /// (см. DurationPostProcessor) и не персистится.
+    /// (см. DurationPostProcessor) и не персистится. В миллисекундах (long), чтобы конвертер
+    /// отображения принимал int/long — как ExecuteMs.
     /// Объявлено на <see cref="EventBase"/> намеренно: сортировки берутся из ПЕРЕСЕЧЕНИЯ полей всех
     /// типов набора, поэтому общее поле доступно для сортировки и в смешанном логе.
     /// </summary>
     [SortableField("Session / Connection Duration", Category = "General")]
-    public TimeSpan? Duration { get; set; }
+    public long? Duration { get; set; }
 }

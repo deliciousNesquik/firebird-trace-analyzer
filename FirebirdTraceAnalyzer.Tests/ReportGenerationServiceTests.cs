@@ -89,7 +89,7 @@ public sealed class ReportGenerationServiceTests : IDisposable
         {
             Timestamp = new DateTime(2026, 7, 21, 10, 0, 0), TraceId = traceId, HexTraceId = "0x01",
             EventType = EventType.TraceInit, Session = new TraceSessionInfo { SessionId = 1 },
-            Duration = seconds is null ? null : TimeSpan.FromSeconds(seconds.Value)
+            Duration = seconds is null ? null : seconds.Value * 1000L
         };
 
         var events = new[]

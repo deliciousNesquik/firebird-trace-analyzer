@@ -5,7 +5,7 @@
         xmlns:events="using:FirebirdTraceAnalyzer.Controls.EventCards.Compact">
     <Design.PreviewWith>
         <Border Padding="10" Width="600">
-            <events:TraceFiniCompactCard Timestamp="2026-05-18 11:30:06" SessionId="6719" Duration="0:0:5.9" />
+            <events:TraceFiniCompactCard Timestamp="2026-05-18 11:30:06" SessionId="6719" Duration="5900" />
         </Border>
     </Design.PreviewWith>
 
