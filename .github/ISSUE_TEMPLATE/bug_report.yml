@@ -1,0 +1,83 @@
+name: Bug report
+description: Something works wrong or crashes — tell us what, where and how to reproduce.
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Before filing:
+        - search [existing issues](https://github.com/deliciousNesquik/firebird-trace-analyzer/issues?q=is%3Aissue) for a duplicate;
+        - if you plan to attach logs, see [Reporting bugs](https://deliciousnesquik.github.io/firebird-trace-analyzer/guides/reporting-bugs/) — what they contain and how to sanitize them.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Also tell us what you expected to happen instead.
+      placeholder: A clear description of the problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps starting from a fresh app run. If a specific trace file triggers it, describe its shape (Firebird version, event types, size) — do not attach confidential traces.
+      placeholder: |
+        1. Open …
+        2. Filter by …
+        3. See error
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown in the startup banner and in Settings (e.g. 1.17.1).
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: OS
+      options:
+        - Windows
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux
+    validations:
+      required: true
+
+  - type: dropdown
+    id: source
+    attributes:
+      label: How the trace was loaded
+      description: Helps route parsing problems vs download problems.
+      options:
+        - Local file
+        - SSH / remote file
+        - Reopened from local store (cache)
+        - Not file-specific
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log excerpt
+      description: |
+        Sanitized excerpt (~50 lines) of application.log around the problem — search for `|ERROR|` or `|WARN|`.
+        Remove usernames, hosts and IPs before pasting (the guide above has ready-made one-liners).
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: anything-else
+    attributes:
+      label: Anything else?
+      description: Screenshots, video (see the media standard if you capture one), workarounds you tried.
+    validations:
+      required: false
