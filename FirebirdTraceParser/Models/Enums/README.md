@@ -60,6 +60,21 @@ event_type (строка из заголовка блока)
 
 ---
 
+## `StatementKind`
+
+`public enum StatementKind` — происхождение SQL-высказывания: `User` (рабочее SQL),
+`Catalog` (чтение системного каталога RDB$/SEC$/PLG$), `Monitoring` (таблицы MON$),
+`Session` (SET/COMMIT/ROLLBACK/SAVEPOINT…). Вычисляется классификатором
+[`Classification/StatementClassifier`](../../Classification/StatementClassifier.cs) из текста
+SQL и доступен на statement-событиях через [`EventBase.StatementKind`](../Events/EventBase.cs)
+(фильтр «Statement Kind»). В хранилище не пишется — это чистая функция текста, после
+переоткрытия файла вычисляется заново.
+
+Контракт: существующие значения не переименовывать (имена фигурируют в шаблонах отчётов),
+новые добавлять только в конец.
+
+---
+
 ## Потребители `EventType`
 
 1. **Парсер (диспетчеризация)** — [`DefaultEventHandler`](../../Parsing/Handlers/DefaultEventHandler.cs): строка → `EventType` → выбор `HandleX` → конкретный [`EventBase`](../Events/EventBase.cs)-наследник.

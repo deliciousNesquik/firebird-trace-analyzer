@@ -29,6 +29,12 @@ surfaces. For files loaded from the store cache the count is unknown (not persis
 as «—»/`null`, never as zero.
 _Avoid_: parse error, failed block, bad line
 
+**Statement kind** («класс statement»):
+Origin of a SQL statement — `User` (application work), `Catalog` (reads of RDB$/SEC$/PLG$
+catalog tables), `Monitoring` (MON$ tables) or `Session` (SET/COMMIT/ROLLBACK/SAVEPOINT
+commands). Derived from the SQL text by the parser; surfaces as the "Statement Kind" filter.
+_Avoid_: system query (ambiguous between Catalog and Monitoring)
+
 **Produce** (phase):
 Obtaining the working set of events for a file — by parsing it fresh or by reading it from
 the store cache (`FileParseMetric.FromCache` distinguishes the two).

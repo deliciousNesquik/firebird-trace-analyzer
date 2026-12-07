@@ -30,6 +30,15 @@ Type a bound into a range filter and it applies as you go. An unparseable or out
 is ignored; the rest of the filter keeps working.
 </Aside>
 
+### Statement Kind
+
+Every SQL statement is classified by its origin: **User** (application work), **Catalog**
+(reads of the system catalog — `RDB$`/`SEC$`/`PLG$`), **Monitoring** (`MON$` tables) or
+**Session** (`SET`/`COMMIT`/`ROLLBACK` commands). Filter out Catalog/Monitoring/Session to keep
+aggregates like sum-of-execution-time clean, or include only one kind when investigating what
+pollutes a database. Non-statement events (attach/detach, procedures, errors) have no kind:
+excluding kinds keeps them, including hides them.
+
 ## Sorting
 
 Sort the visible events by any discovered field, ascending or descending. Sorting is **stable** —

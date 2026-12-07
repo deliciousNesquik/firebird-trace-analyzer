@@ -13,7 +13,7 @@ EventBase                                   (Timestamp, TraceId, HexTraceId, Eve
 ├─ TraceInitEvent, TraceFinishEvent          → Session
 ├─ AttachDatabaseEvent, DetachDatabaseEvent  → Attachment
 ├─ ErrorEvent                                → Attachment, Component, Errors
-├─ StatementEventBase                        → Attachment, Transaction?, StatementId?, Sql, Parameters
+├─ StatementEventBase                        → Attachment, Transaction?, StatementId?, Sql, Parameters, Kind (internal)
 │   ├─ StatementStartEvent
 │   ├─ StatementRestartEvent        (+ RestartCount)
 │   ├─ StatementFinishEvent         (+ Performance, PerformanceTable?)
@@ -42,6 +42,8 @@ EventBase                                   (Timestamp, TraceId, HexTraceId, Eve
 | `TraceId` | `int` | `[Sortable]`, `[Filterable StringMultiSelect]` |
 | `HexTraceId` | `string` | `[Sortable]`, `[Filterable StringMultiSelect]` |
 | `EventType` | [`EventType`](../Enums/README.md) | `[Sortable]`, `[Filterable EnumMultiSelect]` |
+| `Duration` | `long?` | `[Sortable]` — производное (DurationPostProcessor), не персистится |
+| `StatementKind` | [`StatementKind`](../Enums/README.md)? | `[Sortable]`, `[Filterable EnumMultiSelect]` — производное (ленивая классификация Sql), не персистится; null у не-statement событий. Категория «Statements» |
 
 Атрибуты `[SortableField]`/`[FilterableField]` — из [`Attributes`](../../Attributes/README.md); именно они (через рефлексию) делают поле доступным в панелях фильтров/сортировок и в конструкторе отчётов. Тип контрола фильтра задаёт [`FilterType`](../../Enums/README.md).
 
