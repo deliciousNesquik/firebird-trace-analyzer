@@ -6,10 +6,12 @@ using Xunit;
 namespace FirebirdTraceParser.Tests;
 
 /// <summary>
-/// Проекция <see cref="EventBase.StatementKind"/>: null у не-statement событий (фильтр исключает
-/// их как «без значения»), классифицированное значение у statement-событий.
+/// Свойство <see cref="StatementEventBase.StatementKind"/> (фильтр «Statement Kind»):
+/// классификация ленивая, мемоизированная и детерминированная по тексту SQL.
+/// Объявлено на StatementEventBase, а не на EventBase: фильтры — пересечение полей видимых
+/// типов событий, поэтому фильтр появляется только на statement-вью (решение владельца UX).
 /// </summary>
-public sealed class EventBaseStatementKindTests
+public sealed class StatementEventKindTests
 {
     private static readonly DateTime T0 = new(2026, 1, 1, 9, 0, 0);
 
@@ -31,28 +33,18 @@ public sealed class EventBaseStatementKindTests
     public void StatementEvent_Classifies_ItsSql()
     {
         Assert.Equal(StatementKind.Catalog, Stmt("SELECT 1 FROM RDB$RELATIONS").StatementKind);
+        Assert.Equal(StatementKind.Monitoring, Stmt("SELECT 1 FROM MON$ATTACHMENTS").StatementKind);
+        Assert.Equal(StatementKind.Session, Stmt("SET TIMEOUT 60").StatementKind);
         Assert.Equal(StatementKind.User, Stmt("SELECT 1 FROM CLIENTS").StatementKind);
     }
 
     [Fact]
-    public void NonStatementEvents_HaveNullKind()
+    public void Classification_IsMemoized_AndStable()
     {
-        var init = new TraceInitEvent
-        {
-            Timestamp = T0, TraceId = 1, HexTraceId = "0x1", EventType = EventType.TraceInit,
-            Session = new TraceSessionInfo { SessionId = 1 }
-        };
-        Assert.Null(init.StatementKind);
-
-        var attach = new AttachDatabaseEvent
-        {
-            Timestamp = T0, TraceId = 1, HexTraceId = "0x1", EventType = EventType.AttachDatabase,
-            Attachment = new AttachmentInfo
-            {
-                DatabasePath = "/db.fdb", AttachmentId = 1, User = "U", Role = "R",
-                Charset = "UTF8", Protocol = "TCPv4", Address = "127.0.0.1", Port = 3050
-            }
-        };
-        Assert.Null(attach.StatementKind);
+        // Два обращения к свойству дают одно значение (мемоизация), текст иммутабелен.
+        var evt = Stmt("SELECT 1 FROM RDB$RELATIONS");
+        var first = evt.StatementKind;
+        Assert.Equal(first, evt.StatementKind);
+        Assert.Equal(StatementKind.Catalog, first);
     }
 }

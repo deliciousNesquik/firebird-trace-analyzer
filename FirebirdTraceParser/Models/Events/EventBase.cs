@@ -39,18 +39,4 @@ public class EventBase
     /// </summary>
     [SortableField("Session / Connection Duration", Category = "General")]
     public long? Duration { get; set; }
-
-    /// <summary>
-    /// Происхождение SQL-высказывания (<see cref="StatementKind"/>); null — событие не является
-    /// statement (attach/detach, процедура, триггер, ошибка, init/fini). Производное поле — чистая
-    /// функция текста Sql, считается лениво (см. StatementEventBase.Kind) и не персистится:
-    /// одинаково для событий из парсера и из стора. Пост-проход не нужен — классификация зависит
-    /// только от одного события. Объявлено на <see cref="EventBase"/> намеренно: фильтры берутся
-    /// из ПЕРЕСЕЧЕНИЯ полей всех типов набора, поэтому фильтр доступен и в смешанном логе.
-    /// Семантика фильтра для null — как у любого поля: исключение их не скрывает, включение —
-    /// скрывает.
-    /// </summary>
-    [SortableField("Statement Kind", Category = "Statements")]
-    [FilterableField("Statement Kind", Category = "Statements", FilterType = FilterType.EnumMultiSelect)]
-    public StatementKind? StatementKind => this is StatementEventBase s ? s.Kind : null;
 }

@@ -32,12 +32,14 @@ is ignored; the rest of the filter keeps working.
 
 ### Statement Kind
 
-Every SQL statement is classified by its origin: **User** (application work), **Catalog**
-(reads of the system catalog — `RDB$`/`SEC$`/`PLG$`), **Monitoring** (`MON$` tables) or
-**Session** (`SET`/`COMMIT`/`ROLLBACK` commands). Filter out Catalog/Monitoring/Session to keep
-aggregates like sum-of-execution-time clean, or include only one kind when investigating what
-pollutes a database. Non-statement events (attach/detach, procedures, errors) have no kind:
-excluding kinds keeps them, including hides them.
+The filter appears once the visible events are all statement events — narrow **Type** to
+`EXECUTE_STATEMENT_START/FINISH` (or the failed variants) first. Every SQL statement is then
+classified by its origin: **User** (application work), **Catalog** (reads of the system catalog —
+`RDB$`/`SEC$`/`PLG$`), **Monitoring** (`MON$` tables) or **Session** (`SET`/`COMMIT`/`ROLLBACK`
+commands). Exclude Catalog/Monitoring/Session to keep aggregates like sum-of-execution-time
+clean, or include only one kind when investigating what pollutes a database. Note:
+`SELECT … FROM RDB$DATABASE` probes (driver keepalives, `CURRENT_ROLE`/`CURRENT_USER` reads)
+count as **Catalog** — that is deliberate.
 
 ## Sorting
 

@@ -25,13 +25,22 @@ public class StatementEventBase : EventBase
     public required IReadOnlyList<SqlParameters> Parameters { get; init; }
 
     /// <summary>
-    /// Классификация <see cref="Sql"/> (наружу отдаётся как <see cref="EventBase.StatementKind"/>).
-    /// Считается лениво и мемоизируется: классификация — чистая функция неизменяемого
-    /// <see cref="Sql"/>, поэтому одновременный вызов из фонового конвейера фильтров и из UI
-    /// безопасен — оба потока запишут одно и то же значение. Без мемоизации нельзя: скан значений
-    /// фильтров читает поле у каждого события на каждом прогоне конвейера.
+    /// Классификация <see cref="Sql"/>: User / Catalog / Monitoring / Session
+    /// (правила — <see cref="Classification.StatementClassifier"/>). Считается лениво и
+    /// мемоизируется: классификация — чистая функция неизменяемого <see cref="Sql"/>, поэтому
+    /// одновременный вызов из фонового конвейера фильтров и из UI безопасен — оба потока запишут
+    /// одно и то же значение. Без мемоизации нельзя: скан значений фильтров читает поле у каждого
+    /// события на каждом прогоне конвейера.
+    /// <para>
+    /// Свойство объявлено здесь, а НЕ на <see cref="EventBase"/>: фильтры — пересечение полей
+    /// видимых типов событий, поэтому фильтр «Statement Kind» появляется в панели только когда
+    /// все видимые события — statement'ы (решение владельца UX). В хранилище не пишется —
+    /// чистая функция текста, после переоткрытия файла вычисляется заново.
+    /// </para>
     /// </summary>
-    internal StatementKind Kind
+    [SortableField("Statement Kind", Category = "Statements")]
+    [FilterableField("Statement Kind", Category = "Statements", FilterType = FilterType.EnumMultiSelect)]
+    public StatementKind StatementKind
     {
         get
         {
