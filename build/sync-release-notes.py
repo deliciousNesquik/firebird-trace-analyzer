@@ -158,7 +158,7 @@ def update_homepage_version(latest: str | None, dry_run: bool) -> bool:
     for rel_page in HOMEPAGE_PAGES:
         path = Path(__file__).resolve().parent.parent / rel_page
         s = path.read_text(encoding="utf-8")
-        new = HOMEPAGE_BADGE_RE.sub(rf"\g<1>v{latest}\g<2>", s)
+        new = HOMEPAGE_BADGE_RE.sub(rf"\g<1>{latest}\g<2>", s)
         if new != s:
             changed = True
             print(f"{rel_page}: бейдж -> v{latest}")
