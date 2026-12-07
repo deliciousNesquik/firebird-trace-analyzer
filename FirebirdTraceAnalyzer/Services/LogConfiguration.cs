@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FirebirdTraceAnalyzer.Models;
@@ -155,6 +156,71 @@ public static class LogConfiguration
         }
 
         return deleted;
+    }
+
+    /// <summary>
+    /// Сжимает откачанные архивы логов в .gz (NLog 6 не сжимает на ротации — см. инвариант 4
+    /// в nlog.config). Активный файл и уже сжатые архивы не трогаются; сбой на одном файле не
+    /// останавливает обход. Вызывается при старте и раз в час — архивы, откачанные посреди
+    /// долгой сессии, сожмутся при следующем проходе.
+    /// </summary>
+    /// <returns>Число сжатых файлов.</returns>
+    public static int CompressRolledArchives(string logFile)
+    {
+        var path = Expand(logFile);
+        var directory = Path.GetDirectoryName(path);
+        if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+            return 0;
+
+        var baseName = Path.GetFileNameWithoutExtension(path);
+        var active = Path.GetFileName(path);
+        var compressed = 0;
+
+        foreach (var file in Directory.EnumerateFiles(directory, baseName + "*.log"))
+        {
+            if (Path.GetFileName(file) == active || file.EndsWith(".gz", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var gzPath = file + ".gz";
+            try
+            {
+                using var source = File.OpenRead(file);
+                using var target = File.Create(gzPath);
+                using var gzip = new GZipStream(target, CompressionLevel.Fastest);
+                source.CopyTo(gzip);
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(ex, "Failed to compress log archive {File}", file);
+                try { File.Delete(gzPath); } catch { /* оставляем исходник */ }
+                continue;
+            }
+
+            try
+            {
+                File.Delete(file);
+                compressed++;
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(ex, "Compressed but failed to delete archive {File}", file);
+            }
+        }
+
+        if (compressed > 0)
+            Logger.Info("Compressed {Count} log archive(s) in {Directory}", compressed, directory);
+
+        return compressed;
+    }
+
+    /// <summary>Сжимает архивы обоих логов (приложение + парсер). Не бросает исключений.</summary>
+    public static void CompressArchives(string? appLogPath, string? parserLogPath)
+    {
+        try { CompressRolledArchives(ResolveAppLogFile(appLogPath)); }
+        catch (Exception ex) { Logger.Warn(ex, "Log archive compression failed for application log"); }
+
+        try { CompressRolledArchives(ResolveParserLogFile(parserLogPath)); }
+        catch (Exception ex) { Logger.Warn(ex, "Log archive compression failed for parser log"); }
     }
 
     /// <summary>Раскрывает "~" и переменные окружения, возвращает абсолютный путь.</summary>
