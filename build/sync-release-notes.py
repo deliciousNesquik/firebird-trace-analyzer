@@ -6,6 +6,10 @@ docs/src/content/docs/changes/whats-new.mdx, replaces the release body with the
 section's markdown. The EN page is the source of truth for release bodies; the RU
 mirror (docs/src/content/docs/ru/changes/whats-new.mdx) stays site-only.
 
+Also rewrites the version badge on the docs homepage (docs/src/content/docs/index.mdx
+and its RU mirror) to the latest release tag — run this right after publishing a
+release and push the changed files.
+
 Section headings look like `## 1.17.0 — November 27, 2026`; the heading itself is
 NOT copied into the body (the release title already carries the tag). Releases
 without a matching section are skipped (e.g. v1.0.0-alpha).
@@ -130,8 +134,37 @@ def main() -> None:
             if not args.dry_run:
                 gh.update_body(args.repo, rel["id"], desired)
 
+        latest = re.sub(r"^v", "", releases[0]["tag_name"]) if releases else None
+        homepage_changed = update_homepage_version(latest, dry_run=args.dry_run)
+
         print(f"\n{'DRY RUN — ' if args.dry_run else ''}updated: {changed}, "
-              f"already in sync: {unchanged}, skipped: {skipped or 'none'}")
+              f"already in sync: {unchanged}, skipped: {skipped or 'none'}, "
+              f"homepage badge: {'v' + latest if homepage_changed else 'up to date'}")
+
+
+HOMEPAGE_PAGES = (
+    "docs/src/content/docs/index.mdx",
+    "docs/src/content/docs/ru/index.mdx",
+)
+HOMEPAGE_BADGE_RE = re.compile(r'(class="fta-version"[^>]*>v)\d+\.\d+\.\d+(</a>)')
+
+
+def update_homepage_version(latest: str | None, dry_run: bool) -> bool:
+    """Rewrites the homepage version badge to the latest release tag. True — что-то поменялось."""
+    if not latest:
+        return False
+
+    changed = False
+    for rel_page in HOMEPAGE_PAGES:
+        path = Path(__file__).resolve().parent.parent / rel_page
+        s = path.read_text(encoding="utf-8")
+        new = HOMEPAGE_BADGE_RE.sub(rf"\g<1>v{latest}\g<2>", s)
+        if new != s:
+            changed = True
+            print(f"{rel_page}: бейдж -> v{latest}")
+            if not dry_run:
+                path.write_text(new, encoding="utf-8")
+    return changed
 
 
 if __name__ == "__main__":

@@ -65,13 +65,17 @@ source of truth; the RU mirror stays site-only) becomes the body of the release 
 matching tag. The heading itself is not copied — the release title already carries the tag.
 Releases without a matching section are left alone (`v1.0.0-alpha`).
 
+It also rewrites the version badge on the docs homepage (`index.mdx` EN+RU, `fta-version`
+anchor) to the latest release tag — so the hero always advertises the newest build.
+
 ```bash
 python3 build/sync-release-notes.py --dry-run   # show diffs
 python3 build/sync-release-notes.py             # PATCH the changed ones
 ```
 
-Run it after editing `whats-new.mdx` and pushing — GitHub does not do this automatically.
-Token resolution: `--token` > `GITHUB_TOKEN` env > `~/.config/github-token` > `gh auth token`.
+Run it right after publishing a release and push the changed homepage files — GitHub does not
+do this automatically. Token resolution: `--token` > `GITHUB_TOKEN` env > `~/.config/github-token`
+> `gh auth token`.
 
 ## Build caveats
 
