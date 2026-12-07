@@ -137,9 +137,11 @@ public static class StatementClassifier
         return catalog ? StatementKind.Catalog : StatementKind.User;
     }
 
-    /// <summary>RDB$DATABASE, RDB$DB_KEY, RDB$RECORD_VERSION, RDB$GET_CONTEXT, RDB$SET_CONTEXT —
-    /// доступны и в рабочем SQL (FROM RDB$DATABASE, WHERE RDB$DB_KEY = ?, RDB$SET_CONTEXT(…)),
-    /// к системному каталогу не относятся.</summary>
+    /// <summary>RDB$DB_KEY, RDB$RECORD_VERSION, RDB$GET_CONTEXT, RDB$SET_CONTEXT — доступны
+    /// и в рабочем SQL (WHERE RDB$DB_KEY = ?, RDB$SET_CONTEXT(…)), к каталогу не относятся.
+    /// RDB$DATABASE в список НЕ входит: «select current_role from rdb$database» и keepalive-пробы
+    /// «select … from rdb$database» — драйверный шум, а не рабочее SQL (проверено на реальном
+    /// трейсе).</summary>
     private static bool IsNonCatalogRdb(ReadOnlySpan<char> text, int nameStart)
     {
         var end = nameStart;
@@ -148,8 +150,7 @@ public static class StatementClassifier
 
         var name = text[nameStart..end];
 
-        return name.Equals("DATABASE", IgnoreCase)
-            || name.Equals("DB_KEY", IgnoreCase)
+        return name.Equals("DB_KEY", IgnoreCase)
             || name.Equals("RECORD_VERSION", IgnoreCase)
             || name.Equals("GET_CONTEXT", IgnoreCase)
             || name.Equals("SET_CONTEXT", IgnoreCase);

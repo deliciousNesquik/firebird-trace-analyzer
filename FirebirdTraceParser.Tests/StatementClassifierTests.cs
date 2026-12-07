@@ -30,7 +30,9 @@ public sealed class StatementClassifierTests
     [InlineData("ALTER SESSION RESET", StatementKind.Session)]
     [InlineData("  /* комментарий инструмента */\n  COMMIT", StatementKind.Session)] // комментарий перед головой
     [InlineData("-- порт инструмента\nSET TIMEOUT 60", StatementKind.Session)]
-    [InlineData("SELECT GEN_ID(G, 1) FROM RDB$DATABASE", StatementKind.User)] // whitelist: идиома генераторов
+    [InlineData("SELECT GEN_ID(G, 1) FROM RDB$DATABASE", StatementKind.Catalog)] // RDB$DATABASE — не whitelist: пробы/GEN_ID — шум
+    [InlineData("select current_role from rdb$database", StatementKind.Catalog)] // реальный кейс владельца (lowercase)
+    [InlineData("SELECT 1 FROM RDB$DATABASE", StatementKind.Catalog)] // keepalive-проба
     [InlineData("UPDATE T SET A = 1 WHERE RDB$DB_KEY = ?", StatementKind.User)] // whitelist: DB_KEY
     [InlineData("UPDATE T SET A = RDB$GET_CONTEXT('USER_SESSION', 'X')", StatementKind.User)] // whitelist: контекст
     [InlineData("UPDATE T SET A = RDB$SET_CONTEXT('USER_SESSION', 'X', 1)", StatementKind.User)] // whitelist: контекст
