@@ -606,7 +606,6 @@
   "Status.Main.LoadTraceBeforeEdit": "Загрузите файл трассировки перед редактированием шаблона",
   "Status.Main.TemplateCreated": "Шаблон создан: {0}",
   "Status.Main.TemplateUpdated": "Шаблон обновлён: {0}",
-  "Status.Main.ReportDesignerComingSoon": "Дизайнер отчётов скоро появится...",
   "Status.Main.SearchQueryEmpty": "Поисковый запрос пуст",
   "Status.Main.SearchReset": "Поиск сброшен",
   "Status.Main.NoFilesSelected": "Файлы не выбраны.",

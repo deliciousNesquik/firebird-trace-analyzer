@@ -606,7 +606,6 @@
   "Status.Main.LoadTraceBeforeEdit": "Load a trace file before editing a template",
   "Status.Main.TemplateCreated": "Template created: {0}",
   "Status.Main.TemplateUpdated": "Template updated: {0}",
-  "Status.Main.ReportDesignerComingSoon": "Report designer coming soon...",
   "Status.Main.SearchQueryEmpty": "Search query is empty",
   "Status.Main.SearchReset": "Search reset",
   "Status.Main.NoFilesSelected": "No files selected.",

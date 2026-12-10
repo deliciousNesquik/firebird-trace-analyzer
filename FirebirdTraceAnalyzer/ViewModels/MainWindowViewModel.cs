@@ -1055,15 +1055,6 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand]
-    private Task OpenReportDesignerAsync(CancellationToken cancellationToken)
-    {
-        // TODO: Открыть окно дизайнера отчётов
-        StatusMessage = Loc.Tr("Status.Main.ReportDesignerComingSoon");
-        Logger.Info("Report designer requested");
-        return Task.CompletedTask;
-    }
-
     private async Task ShowReportGeneratedNotificationAsync(GeneratedReport report)
     {
         // Здесь можно показать диалог с кнопками "Open" и "Open Folder"
