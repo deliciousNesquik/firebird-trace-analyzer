@@ -15,7 +15,7 @@ namespace FirebirdTraceParser.Classification;
 ///    REVOKE/DECLARE: тело DDL может ссылаться на каталог, но само высказывание — рабочее.
 /// 3. <b>Monitoring</b> — в тексте есть идентификатор с префиксом MON$ (приоритетнее Catalog).
 /// 4. <b>Catalog</b> — идентификатор с префиксом RDB$/SEC$/PLG$, кроме исключений
-///    (RDB$DATABASE, RDB$DB_KEY, RDB$RECORD_VERSION, RDB$GET_CONTEXT, RDB$SET_CONTEXT —
+///    (RDB$DB_KEY, RDB$RECORD_VERSION, RDB$GET_CONTEXT, RDB$SET_CONTEXT —
 ///    доступны и в рабочем SQL, к каталогу не относятся).
 /// 5. <b>User</b> — всё остальное (EXECUTE BLOCK, DML любой формы, пустой текст).
 /// </para>
