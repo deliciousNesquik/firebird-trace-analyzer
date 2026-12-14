@@ -43,6 +43,7 @@ to hand a clean report to someone else.
 
 ## License
 
-The project is **source-available** under the
-[PolyForm Noncommercial License 1.0.0](https://github.com/deliciousNesquik/firebird-trace-analyzer/blob/master/LICENSE.md):
-free to use, modify and share for **noncommercial** purposes. For commercial use, contact the author.
+The project is **open source** under the
+[MIT License](https://github.com/deliciousNesquik/firebird-trace-analyzer/blob/master/LICENSE.md):
+free to use, modify and share — including commercial use — with the sole requirement of keeping
+the copyright notice.

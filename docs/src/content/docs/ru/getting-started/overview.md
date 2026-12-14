@@ -45,7 +45,7 @@ description: Что такое Firebird Trace Analyzer, для кого он и 
 
 ## Лицензия
 
-Проект **доступен в исходниках** под
-[PolyForm Noncommercial License 1.0.0](https://github.com/deliciousNesquik/firebird-trace-analyzer/blob/master/LICENSE.md):
-можно свободно использовать, изменять и распространять в **некоммерческих** целях. По коммерческому
-использованию — свяжитесь с автором.
+Проект — **открытый исходный код** под
+[лицензией MIT](https://github.com/deliciousNesquik/firebird-trace-analyzer/blob/master/LICENSE.md):
+можно свободно использовать, изменять и распространять — в том числе в коммерческих целях;
+единственное требование — сохранять уведомление об авторских правах.

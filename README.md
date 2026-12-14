@@ -5,7 +5,7 @@
 [![Latest release](https://img.shields.io/github/v/release/deliciousNesquik/firebird-trace-analyzer?sort=semver)](https://github.com/deliciousNesquik/firebird-trace-analyzer/releases)
 [![Downloads](https://img.shields.io/github/downloads/deliciousNesquik/firebird-trace-analyzer/total)](https://github.com/deliciousNesquik/firebird-trace-analyzer/releases)
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-blue)](#getting-started)
-[![License: PolyForm NC 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-orange)](LICENSE.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 
 ## Overview
 Some of the application's visual features are shown in the GIF below.
@@ -74,4 +74,4 @@ Issues and pull requests are welcome. For larger changes, please open an issue f
 
 ## License
 
-**Source-available** under the [**PolyForm Noncommercial License 1.0.0**](LICENSE.md): free to use, modify and share for **noncommercial** purposes. For commercial use, please contact the author.
+Released under the [**MIT License**](LICENSE.md) — free to use, modify and distribute, including commercial use. The only requirement is to keep the copyright notice.

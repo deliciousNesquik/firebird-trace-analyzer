@@ -14,9 +14,8 @@ it saves review round-trips.
 
 ## License
 
-The project is licensed under [PolyForm Noncommercial 1.0.0](LICENSE.md). By submitting a
-contribution you agree that it is licensed under the same license. Noncommercial use only —
-keep that in mind before proposing commercial-oriented features.
+The project is licensed under the [MIT License](LICENSE.md). By submitting a
+contribution you agree that it is licensed under the same license.
 
 ## Ways to contribute
 

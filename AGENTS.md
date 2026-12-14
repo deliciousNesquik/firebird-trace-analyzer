@@ -7,7 +7,7 @@ Guidance for AI coding agents working in this repository.
 Desktop tool for parsing and analyzing **Firebird 5.x trace logs** (`fbtrace`). Users open a trace
 file (local or downloaded over SSH/SFTP), the parser turns it into typed events, and the Avalonia UI
 provides sort/filter/search, per-event detail cards, an optional SQLite event store, and report
-export (PDF/CSV/DOCX/XLSX). Licensed PolyForm Noncommercial — keep that in mind, no commercial-use code.
+export (PDF/CSV/DOCX/XLSX). Licensed MIT.
 
 ## Commands
 
