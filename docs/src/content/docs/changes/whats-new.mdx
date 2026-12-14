@@ -6,6 +6,39 @@ description: Release notes for Firebird Trace Analyzer — every version, newest
 Release notes, newest first. Versions follow the project's git tags; minor releases are described in
 detail, patch releases summarized.
 
+## 1.18.0 — December 14, 2026
+
+This release switches the project to the **MIT License** — the analyzer is now free for everyone to
+use, modify and redistribute, including commercial use by companies and teams. The test suite
+stands at 344 (162 parser + 182 app), all green.
+
+### New features
+
+- **Statement Kind**: every statement event is classified by its origin — **User** (working SQL),
+  **Catalog** (reads of the system catalog; `SELECT … FROM RDB$DATABASE` probes count as Catalog),
+  **Monitoring** (`MON$` tables) or **Session** (`SET`/`COMMIT`/`ROLLBACK`). The kind is computed
+  lazily and memoized per event; a **Statement Kind** filter appears once the visible events are
+  all statement events.
+
+### Fixed
+
+- Daily log archives are now actually compressed to `*.log.gz`: the previous release relied on an
+  NLog setting (`compressedArchiveSuffix`) that does not exist in NLog 6, so it was silently
+  ignored. Compression is now performed by the app — inactive archives are gzipped at startup and
+  then hourly; rotation itself is unchanged (daily + 10 MB, 30 kept).
+
+### License
+
+- The project is now distributed under the
+  [MIT License](https://github.com/deliciousNesquik/firebird-trace-analyzer/blob/master/LICENSE.md)
+  instead of PolyForm Noncommercial 1.0.0: commercial use, modification, distribution and private
+  forks are permitted — the only requirement is to keep the copyright notice.
+
+### Under the hood
+
+- Removed an unreachable "report designer coming soon" stub left over from before the unified
+  report editor; the repository gained a contributor guide and issue templates.
+
 ## 1.17.0 — November 27, 2026
 
 This release makes keyboard shortcuts configurable and makes silent data loss visible: parser
