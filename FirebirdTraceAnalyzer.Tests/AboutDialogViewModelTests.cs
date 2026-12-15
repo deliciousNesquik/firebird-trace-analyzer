@@ -23,9 +23,11 @@ public sealed class AboutDialogViewModelTests
             Task.FromResult(false);
     }
 
+    private const string CurrentVersion = "1.18.0";
+
     private static AboutDialogViewModel CreateVm(FakeUpdateCheckService service, out List<string?> changed)
     {
-        var vm = new AboutDialogViewModel(service);
+        var vm = new AboutDialogViewModel(service, CurrentVersion);
         var list = new List<string?>();
         vm.PropertyChanged += (_, e) => list.Add(e.PropertyName);
         changed = list;
@@ -71,7 +73,7 @@ public sealed class AboutDialogViewModelTests
     public async Task Check_FailedResult_StateFailed_NoVisibleStatus()
     {
         var svc = new FakeUpdateCheckService();
-        var vm = CreateVm(svc, out _);
+        var vm = new AboutDialogViewModel(svc, CurrentVersion);
 
         _ = vm.StartBackgroundChecks();
         svc.Completion.SetResult(new UpdateCheckResult(false, null, null));
@@ -87,7 +89,7 @@ public sealed class AboutDialogViewModelTests
     {
         // NavigationService ждёт configure ДО показа диалога: метод обязан вернуть completed task,
         // даже если проверки ещё идут.
-        var vm = new AboutDialogViewModel(new FakeUpdateCheckService());
+        var vm = new AboutDialogViewModel(new FakeUpdateCheckService(), CurrentVersion);
 
         var returned = vm.StartBackgroundChecks();
 
@@ -99,7 +101,7 @@ public sealed class AboutDialogViewModelTests
     public void HasRemoteCommit_Change_NotifiesComputedCommitProperties()
     {
         var svc = new FakeUpdateCheckService();
-        var vm = new AboutDialogViewModel(svc);
+        var vm = new AboutDialogViewModel(svc, CurrentVersion);
         var changed = new List<string?>();
         vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 

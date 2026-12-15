@@ -47,7 +47,8 @@ public partial class AboutDialogViewModel : ViewModelBase, IDialogViewModel
 
     public string AppName { get; } = "Firebird Trace Analyzer";
 
-    public string Version { get; } = AppVersion.Current;
+    /// <summary>Версия для показа и сравнения; в тестах инжектится явно — реальная зависит от сборки.</summary>
+    public string Version { get; }
 
     /// <summary>Короткий хеш коммита; на релизных сборках MinVer не кладёт его в сборку.</summary>
     public string? Commit { get; } = AppVersion.Commit;
@@ -68,9 +69,7 @@ public partial class AboutDialogViewModel : ViewModelBase, IDialogViewModel
     /// <summary>
     /// Ссылка на релизы: релизная сборка (без '-' в версии) → страница тега, dev → список релизов.
     /// </summary>
-    public string ReleasesUrl { get; } = AppVersion.Current.Contains('-')
-        ? $"{AppLinks.RepoUrl}/releases"
-        : $"{AppLinks.RepoUrl}/releases/tag/v{AppVersion.Current}";
+    public string ReleasesUrl { get; }
 
     public string? CommitUrl => HasRemoteCommit && CommitFull is not null
         ? $"{AppLinks.RepoUrl}/commit/{CommitFull}"
@@ -103,9 +102,13 @@ public partial class AboutDialogViewModel : ViewModelBase, IDialogViewModel
 
     public event EventHandler<object?>? CloseRequested;
 
-    public AboutDialogViewModel(IUpdateCheckService? updateCheckService = null)
+    public AboutDialogViewModel(IUpdateCheckService? updateCheckService = null, string? version = null)
     {
         _updateCheckService = updateCheckService;
+        Version = version ?? AppVersion.Current;
+        ReleasesUrl = Version.Contains('-')
+            ? $"{AppLinks.RepoUrl}/releases"
+            : $"{AppLinks.RepoUrl}/releases/tag/v{Version}";
     }
 
     partial void OnHasRemoteCommitChanged(bool value)
