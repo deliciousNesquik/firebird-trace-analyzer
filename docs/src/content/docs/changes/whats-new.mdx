@@ -6,6 +6,32 @@ description: Release notes for Firebird Trace Analyzer — every version, newest
 Release notes, newest first. Versions follow the project's git tags; minor releases are described in
 detail, patch releases summarized.
 
+## 1.19.0 — December 15, 2026
+
+This release adds an About window with a built-in update check. The test suite stands at 404
+(162 parser + 242 app), all green.
+
+### New features
+
+- **About window**: opens from the app menu on macOS and from the in-window menu on Windows/Linux.
+  It shows the app logo and description, the version (a link to the matching GitHub release), the
+  commit (a link to the commit page, highlighted only when the commit is pushed), the license line
+  and links to the documentation and the repository.
+- **Update check**: the app compares its version with the latest GitHub release once a day at
+  startup and every time the About window opens. A newer release raises a toast with an
+  "Open About" action; the window shows "You have the latest version" or "Version X available"
+  with a Download link. The startup check can be disabled in Settings; failures stay silent
+  (offline, timeouts, GitHub API limits).
+
+### Under the hood
+
+- GitHub lookups (latest release, commit existence) live in a dedicated `IUpdateCheckService` with
+  a 10-minute in-memory cache. Every non-200 answer is logged with rate-limit headers and the
+  response body; this is how a missing `User-Agent` was caught — GitHub rejects such requests with
+  403.
+- Version comparison is a small in-house SemVer comparator (`SemVerLite`) — no new NuGet packages,
+  NuGetAudit stays clean.
+
 ## 1.18.0 — December 14, 2026
 
 This release switches the project to the **MIT License** — the analyzer is now free for everyone to
