@@ -10,10 +10,15 @@
              Name="Firebird Trace Analyzer"
              RequestedThemeVariant="Default">
   
-    <!-- Меню приложения macOS: пункт Settings/Preferences сливается с системным About/Quit.
-         Задаётся здесь (на Application) на этапе загрузки — правильный тайминг для app-menu. -->
+    <!-- Меню приложения macOS: About + Settings/Preferences сливаются с системными пунктами
+         (Services/Hide/Quit добавляет Avalonia после наших). Avalonia свой дефолтный «About»
+         добавляет ТОЛЬКО если меню приложения не задано (AvaloniaNativeMenuExporter.cs) —
+         поэтому пункт About обязан быть здесь явно. Задаётся на Application на этапе загрузки —
+         правильный тайминг для app-menu. -->
     <NativeMenu.Menu>
         <NativeMenu>
+            <NativeMenuItem Header="{loc:Tr NativeMenu.About}"
+                            Click="OnAboutClick" />
             <NativeMenuItem Header="{loc:Tr NativeMenu.Settings}"
                             Gesture="Cmd+OemComma"
                             Click="OnPreferencesClick" />

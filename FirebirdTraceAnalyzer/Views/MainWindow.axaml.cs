@@ -93,6 +93,9 @@ public partial class MainWindow : Window
 
         // Отложенное обслуживание хранилища (чистка сирот + VACUUM после частичных удалений).
         await vm.RunPendingStorageMaintenanceAsync();
+
+        // Автопроверка обновлений (тихая, троттлинг раз в сутки — см. CheckForUpdateOnStartupAsync).
+        await vm.CheckForUpdateOnStartupAsync();
     }
 
     // --- Drag-and-drop файлов -------------------------------------------------------------------

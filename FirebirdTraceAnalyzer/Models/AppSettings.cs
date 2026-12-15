@@ -99,6 +99,15 @@ public class AppSettings
     /// cleanup + VACUUM in the background (we do not VACUUM on every deletion).
     /// </summary>
     public bool StorageMaintenancePending { get; set; }
+
+    /// <summary>
+    /// Проверять наличие новой версии на GitHub Releases при запуске. Тихо, не чаще раза в сутки
+    /// (троттлинг через LastUpdateCheckUtc); передаётся только номера версий, телеметрии нет.
+    /// </summary>
+    public bool UpdateCheckEnabled { get; set; } = true;
+
+    /// <summary>UTC-штамп последней проверки обновлений — состояние троттлинга, не настройка UI.</summary>
+    public DateTime? LastUpdateCheckUtc { get; set; }
 }
 
 /// <summary>

@@ -177,5 +177,8 @@
         <MenuItem Header="{loc:Tr Menu.Settings}"
                   hk:Shortcut.Action="App.OpenSettings"
                   Command="{Binding OpenSettingsCommand}" />
+
+        <MenuItem Header="{loc:Tr Menu.About}"
+                  Command="{Binding OpenAboutCommand}" />
     </Menu>
 </UserControl>

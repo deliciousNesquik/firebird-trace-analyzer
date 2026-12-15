@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FirebirdTraceAnalyzer.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:loc="clr-namespace:FirebirdTraceAnalyzer.Localization"
+             xmlns:core="clr-namespace:FirebirdTraceAnalyzer.Core"
+             mc:Ignorable="d" d:DesignWidth="440" d:DesignHeight="460"
+             x:Class="FirebirdTraceAnalyzer.Views.AboutDialogView"
+             x:DataType="vm:AboutDialogViewModel"
+             Width="440"
+             MaxHeight="560">
+
+    <Border Background="{DynamicResource AppBackgroundBrush}">
+        <!-- Скролл на малой высоте окна (паттерн других диалогов: MaxHeight на корне + ScrollViewer). -->
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="40,32" Spacing="4" HorizontalAlignment="Center">
+
+                <Svg Width="88" Height="88"
+                     Path="avares://FirebirdTraceAnalyzer/Assets/app-logo.svg"
+                     HorizontalAlignment="Center" Margin="0,0,0,14" />
+
+                <TextBlock Text="{Binding AppName}"
+                           FontSize="18" FontWeight="SemiBold"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           Margin="0,0,0,8" />
+
+                <TextBlock Text="{Binding Description}"
+                           FontSize="12.5" TextWrapping="Wrap" TextAlignment="Center"
+                           MaxWidth="330"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Margin="0,0,0,16" />
+
+                <!-- Версия и коммит: метки справа. Версия — ссылка на релизы (релиз → тег vX.Y.Z,
+                     dev-сборка → список релизов). Коммит — ссылка только если он есть на GitHub
+                     (проверяется асинхронно через GitHub API при открытии), локальный — обычный текст. -->
+                <Grid ColumnDefinitions="90,12,Auto" RowDefinitions="26,26" HorizontalAlignment="Center" Margin="0,0,0,4">
+                    <TextBlock Grid.Row="0" Grid.Column="0"
+                               Text="{loc:Tr About.Version}"
+                               FontSize="13" VerticalAlignment="Center" TextAlignment="Right"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <Button Grid.Row="0" Grid.Column="2" Classes="link"
+                            Command="{Binding OpenUrlCommand}"
+                            CommandParameter="{Binding ReleasesUrl}"
+                            Content="{Binding Version}" />
+
+                    <TextBlock Grid.Row="1" Grid.Column="0"
+                               IsVisible="{Binding HasCommit}"
+                               Text="{loc:Tr About.Commit}"
+                               FontSize="13" VerticalAlignment="Center" TextAlignment="Right"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2"
+                               IsVisible="{Binding ShowCommitAsText}"
+                               Text="{Binding Commit}"
+                               FontSize="13" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <Button Grid.Row="1" Grid.Column="2" Classes="link"
+                            IsVisible="{Binding ShowCommitAsLink}"
+                            Command="{Binding OpenUrlCommand}"
+                            CommandParameter="{Binding CommitUrl}"
+                            Content="{Binding Commit}" />
+                </Grid>
+
+                <!-- Статус обновлений: строка под парой версия/коммит. Проверка выполняется
+                     автоматически при открытии диалога; фиксированная высота держит расстояние
+                     до копирайта постоянным. Пока проверка идёт / при неудаче — пусто. -->
+                <Grid Height="24" HorizontalAlignment="Center" Margin="0,0,0,12">
+                    <TextBlock IsVisible="{Binding IsUpToDate}"
+                               Text="{loc:Tr About.UpToDate}"
+                               FontSize="12" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <StackPanel IsVisible="{Binding IsUpdateAvailable}"
+                                Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="{Binding UpdateAvailableText}"
+                                   FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource AccentBrush}" />
+                        <Button Classes="link"
+                                Command="{Binding OpenUrlCommand}"
+                                CommandParameter="{Binding ReleaseUrl}"
+                                Content="{loc:Tr About.Download}" />
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Text="{Binding Copyright}"
+                           FontSize="12" TextWrapping="Wrap" TextAlignment="Center"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           Margin="0,0,0,16" />
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
+                    <Button Classes="normal" Height="34" Padding="16,0"
+                            Content="{Binding DocsLabel}"
+                            Command="{Binding OpenUrlCommand}"
+                            CommandParameter="{x:Static core:AppLinks.DocsUrl}" />
+                    <Button Classes="normal" Height="34" Padding="16,0"
+                            Content="{Binding GitHubLabel}"
+                            Command="{Binding OpenUrlCommand}"
+                            CommandParameter="{x:Static core:AppLinks.RepoUrl}" />
+                </StackPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
+</UserControl>

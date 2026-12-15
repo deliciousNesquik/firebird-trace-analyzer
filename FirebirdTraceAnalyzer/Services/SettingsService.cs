@@ -228,6 +228,8 @@ public sealed class SettingsService : ISettingsService
         target.StatisticsMode = source.StatisticsMode;
         target.InspectorMode = source.InspectorMode;
         target.StorageMaintenancePending = source.StorageMaintenancePending;
+        target.UpdateCheckEnabled = source.UpdateCheckEnabled;
+        target.LastUpdateCheckUtc = source.LastUpdateCheckUtc;
     }
 
     private static void CopyWindow(WindowSettings source, WindowSettings target)

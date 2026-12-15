@@ -193,6 +193,7 @@ internal sealed class Program
         services.AddSingleton<IEventPropertyAccessor, EventPropertyAccessor>();
         services.AddSingleton<IEventChainService, EventChainService>();
         services.AddSingleton<IFileDialogService, FileDialogService>();
+        services.AddSingleton<IUpdateCheckService, UpdateCheckService>();
         services.AddSingleton<IWindowProvider, WindowProvider>();
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<INavigationService, NavigationService>();
@@ -238,6 +239,7 @@ internal sealed class Program
         // добавляем ViewModels главного окна
         services.AddTransient<MainWindowViewModel>();
         services.AddTransient<SettingsWindowViewModel>();
+        services.AddTransient<AboutDialogViewModel>();
         
         // view model для ssh удаленного скачивания файлов
         services.AddTransient<RemoteConnectionDialogViewModel>();

@@ -62,11 +62,24 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    // Пункт «Settings» из меню приложения macOS (NativeMenu на Application, см. App.axaml).
-    // DataContext у Application нет, поэтому команду берём из MainWindowViewModel через DI.
+    // Пункты «About» и «Settings» из меню приложения macOS (NativeMenu на Application, см. App.axaml).
+    // VM берём из MainWindow.DataContext, а НЕ из DI: MainWindowViewModel transient — GetService
+    // конструировал бы «призрак» с побочными эффектами ctor (AddSource вытесняет источник
+    // шорткатов настоящего окна в singleton-реестре, RegisterCustomSorts грузит плагины,
+    // LoadReportTemplates дергает диск).
+    private static MainWindowViewModel? CurrentMainViewModel() =>
+        (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?
+            .MainWindow?.DataContext as MainWindowViewModel;
+
+    private void OnAboutClick(object? sender, EventArgs e)
+    {
+        if (CurrentMainViewModel() is { } vm && vm.OpenAboutCommand.CanExecute(null))
+            vm.OpenAboutCommand.Execute(null);
+    }
+
     private void OnPreferencesClick(object? sender, EventArgs e)
     {
-        if (Services?.GetService<MainWindowViewModel>() is { } vm && vm.OpenSettingsCommand.CanExecute(null))
+        if (CurrentMainViewModel() is { } vm && vm.OpenSettingsCommand.CanExecute(null))
             vm.OpenSettingsCommand.Execute(null);
     }
 

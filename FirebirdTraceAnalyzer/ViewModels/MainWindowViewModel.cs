@@ -62,6 +62,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IParseTelemetry? _telemetry;
     private readonly IWindowProvider? _windowProvider;
     private readonly INavigationService? _navigation;
+    private readonly IUpdateCheckService? _updateCheckService;
     private readonly IReportTemplateService? _reportTemplateService;
     private readonly IReportGenerationService? _reportGenerationService;
 
@@ -257,6 +258,7 @@ public partial class MainWindowViewModel : ViewModelBase
         IReportGenerationService reportGenerationService,
         IFileIngestionService ingestion,
         IToastService toasts,
+        IUpdateCheckService? updateCheckService = null,
         IShortcutRegistry? shortcutRegistry = null)
     {
         Logger.Info("Event(s) list(s) are clear");
@@ -292,6 +294,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _reportGenerationService = reportGenerationService ?? throw new ArgumentNullException(nameof(reportGenerationService));
         _ingestion = ingestion ?? throw new ArgumentNullException(nameof(ingestion));
         _toasts = toasts ?? throw new ArgumentNullException(nameof(toasts));
+        _updateCheckService = updateCheckService;
 
         // Динамические действия «запустить отчёт» для реестра горячих клавиш. Регистрируем
         // сразу после создания коллекций (BuiltInReports/CustomReports — инициализаторы свойств):
@@ -2586,6 +2589,56 @@ public partial class MainWindowViewModel : ViewModelBase
             Logger.Error(ex, "Error opening settings window");
             StatusMessage = string.Format(Loc.Tr("Status.Main.Error"), ex.Message);
         }
+    }
+
+    /// <summary>Открывает диалог «О программе» (без результата; закрытие — Esc/клик по фону).</summary>
+    [RelayCommand]
+    private async Task OpenAboutAsync()
+    {
+        if (Dialogs.CurrentDialog != null) return; // не открывать поверх уже открытого модала
+        try
+        {
+            if (_navigation is null)
+                return;
+
+            await _navigation.ShowDialogAsync<AboutDialogViewModel, object?>(
+                vm => vm.StartBackgroundChecks());
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Error opening about dialog");
+        }
+    }
+
+    /// <summary>
+    /// Автопроверка обновлений на старте: не чаще раза в сутки (штамп LastUpdateCheckUtc в
+    /// settings.json, пишется ДО запроса — чтобы оффлайн-запуск не долбил API при каждом старте).
+    /// Тихая деградация при любой неудаче; нашлась новая версия — один тост с действием «О программе».
+    /// </summary>
+    public async Task CheckForUpdateOnStartupAsync()
+    {
+        if (_updateCheckService is null || !_appSettings.UpdateCheckEnabled)
+            return;
+
+        // Троттлинг вынесен в чистую функцию Core/UpdateCheckThrottle (тестируемость);
+        // штамп из будущего трактуется как «пора» — иначе перевод часов блокирует проверки.
+        if (!UpdateCheckThrottle.IsDue(_appSettings.LastUpdateCheckUtc, DateTime.UtcNow))
+            return;
+
+        _appSettings.LastUpdateCheckUtc = DateTime.UtcNow;
+        _settingsService.Save();
+
+        var result = await _updateCheckService.CheckLatestAsync();
+        if (!result.Success || !SemVerLite.IsNewer(result.LatestVersion, AppVersion.Current))
+            return;
+
+        Logger.Info("Update available: {Latest} (current {Current})",
+            result.LatestVersion, AppVersion.Current);
+        _toasts?.Warning(
+            string.Format(Loc.Tr("Toast.UpdateAvailable"), result.LatestVersion),
+            null,
+            Loc.Tr("Toast.UpdateAvailable.OpenAbout"),
+            () => OpenAboutCommand.Execute(null));
     }
 
     [RelayCommand]

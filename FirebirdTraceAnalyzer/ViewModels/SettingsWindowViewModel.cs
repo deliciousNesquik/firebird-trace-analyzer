@@ -60,6 +60,9 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
     /// <summary>(Advanced) Режим инспектора событий: показывает диагностический инструмент.</summary>
     [ObservableProperty] private bool _inspectorMode;
 
+    /// <summary>Автопроверка обновлений при запуске (тихо, троттлинг — раз в сутки).</summary>
+    [ObservableProperty] private bool _updateCheckEnabled = true;
+
     #endregion
 
     #region Paths
@@ -169,6 +172,7 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
         app.ParserLogPath = ParserLogPath?.Trim() ?? string.Empty;
         app.StorageMode = SelectedStorageMode?.Mode ?? StorageMode.Session;
         app.StoragePath = StoragePath?.Trim() ?? string.Empty;
+        app.UpdateCheckEnabled = UpdateCheckEnabled;
 
         var ui = _settingsService.Ui;
         ui.Files = SectionFiles;
@@ -704,6 +708,7 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
         IsClassicSearch = app.IsClassicSearch;
         StatisticsMode = app.StatisticsMode;
         InspectorMode = app.InspectorMode;
+        UpdateCheckEnabled = app.UpdateCheckEnabled;
         Theme = app.Theme;
         var code = string.IsNullOrWhiteSpace(app.Language) ? "en" : app.Language;
         SelectedLanguage = AvailableLanguages.FirstOrDefault(l => string.Equals(l.Code, code, StringComparison.OrdinalIgnoreCase))
@@ -737,7 +742,8 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
             AppLogPath = AppLogPath?.Trim() ?? string.Empty,
             ParserLogPath = ParserLogPath?.Trim() ?? string.Empty,
             StorageMode = SelectedStorageMode?.Mode ?? StorageMode.Session,
-            StoragePath = StoragePath?.Trim() ?? string.Empty
+            StoragePath = StoragePath?.Trim() ?? string.Empty,
+            UpdateCheckEnabled = UpdateCheckEnabled
         },
         Ui = new UiSectionSettings
         {
