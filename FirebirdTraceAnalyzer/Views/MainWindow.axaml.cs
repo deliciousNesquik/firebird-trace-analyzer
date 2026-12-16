@@ -88,14 +88,32 @@ public partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel vm)
             return;
 
-        await vm.PromptSessionRecoveryAsync();
-        await vm.PromptUnresolvedCollisionsAsync();
+        // async void без обёртки: любое исключение уходит в диспетчер и убивает процесс.
+        // Стартовые промпты ходят по «подозрительному» состоянию (в т.ч. сразу после
+        // падения прошлого запуска) — каждый гасим локально, чтобы не получить краш-луп.
+        // Порядок: сначала «что случилось» (crash-уведомление), потом «что восстановить» —
+        // падение объясняет, зачем восстановление сессии.
+        await RunStartupPromptAsync(vm.PromptCrashNoticeAsync);
+        await RunStartupPromptAsync(vm.PromptSessionRecoveryAsync);
+        await RunStartupPromptAsync(vm.PromptUnresolvedCollisionsAsync);
 
         // Отложенное обслуживание хранилища (чистка сирот + VACUUM после частичных удалений).
-        await vm.RunPendingStorageMaintenanceAsync();
+        await RunStartupPromptAsync(vm.RunPendingStorageMaintenanceAsync);
 
         // Автопроверка обновлений (тихая, троттлинг раз в сутки — см. CheckForUpdateOnStartupAsync).
-        await vm.CheckForUpdateOnStartupAsync();
+        await RunStartupPromptAsync(vm.CheckForUpdateOnStartupAsync);
+    }
+
+    private static async Task RunStartupPromptAsync(Func<Task> prompt)
+    {
+        try
+        {
+            await prompt();
+        }
+        catch (Exception ex)
+        {
+            Logger.Error(ex, "Startup prompt failed");
+        }
     }
 
     // --- Drag-and-drop файлов -------------------------------------------------------------------

@@ -1,0 +1,111 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:FirebirdTraceAnalyzer.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:loc="clr-namespace:FirebirdTraceAnalyzer.Localization"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="420"
+             x:Class="FirebirdTraceAnalyzer.Views.CrashNoticeView"
+             x:DataType="vm:CrashNoticeViewModel"
+             Width="560"
+             MaxHeight="520">
+
+    <Design.DataContext>
+        <vm:CrashNoticeViewModel />
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto,*,Auto" Background="{DynamicResource AppBackgroundBrush}">
+
+        <!-- Header -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource SurfaceBrush}"
+                Padding="20"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,0,1">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{loc:Tr Crash.Notice.Title}"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="{loc:Tr Crash.Notice.Subtitle}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Report details -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource AppBackgroundBrush}"
+                Padding="20">
+            <ScrollViewer>
+                <StackPanel Spacing="12">
+                    <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="150,*"
+                          RowSpacing="6" ColumnSpacing="12">
+                        <TextBlock Grid.Row="0" Grid.Column="0"
+                                   Text="{loc:Tr Crash.Notice.Version}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1"
+                                   Text="{Binding Version}"
+                                   FontSize="12.5"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Grid.Row="1" Grid.Column="0"
+                                   Text="{loc:Tr Crash.Notice.Time}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1"
+                                   Text="{Binding Time}"
+                                   FontSize="12.5"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Grid.Row="2" Grid.Column="0"
+                                   Text="{loc:Tr Crash.Notice.Exception}"
+                                   FontSize="12"
+                                   VerticalAlignment="Top"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1"
+                                   Text="{Binding ExceptionType}"
+                                   FontSize="12.5"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Grid>
+
+                    <!-- Message -->
+                    <Border Background="{DynamicResource SurfaceBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="14,10">
+                        <TextBlock Text="{Binding Message}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Footer -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource SurfaceBrush}"
+                Padding="20"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
+                <Button Grid.Column="1"
+                        Content="{loc:Tr Crash.Notice.OpenLog}"
+                        Command="{Binding OpenLogCommand}" />
+                <Button Grid.Column="2"
+                        Content="{loc:Tr Crash.Notice.OpenFolder}"
+                        Command="{Binding OpenLogFolderCommand}" />
+                <Button Grid.Column="3"
+                        Content="{loc:Tr Crash.Notice.Dismiss}"
+                        Classes="focused"
+                        MinWidth="150"
+                        Command="{Binding DismissCommand}" />
+            </Grid>
+        </Border>
+
+    </Grid>
+</UserControl>

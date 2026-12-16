@@ -47,6 +47,29 @@ internal sealed class Program
         // относительные пути ("Configuration/rules.json" и т.п.) не находятся → приложение падает.
         var baseDir = AppContext.BaseDirectory;
 
+        // Crash-отчёт — подписка ДО всего остального: падение в ApplyFromSettingsFile или при
+        // загрузке NLog тоже должно оставить маркер для уведомления при следующем запуске.
+        // (Services/CrashReportStore). Пишется ровно один раз за гибель: UnhandledException
+        // и catch старта могут сработать вместе. IO-сбои гасятся внутри Write — мы на пути
+        // смерти процесса, исключение здесь недопустимо.
+        var crashReports = new CrashReportStore();
+        var crashReportWritten = false;
+        void WriteCrashReport(object? exceptionObject)
+        {
+            if (crashReportWritten) return;
+            crashReportWritten = true;
+            crashReports.Write(exceptionObject as Exception
+                ?? new Exception($"Fatal error without exception details: {exceptionObject?.ToString() ?? "null"}"));
+        }
+
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            // IsTerminating=false — процесс выживет, отчёт не нужен. Отчёт пишем здесь, а
+            // Fatal+Flush — во втором обработчике ниже: зависший flush не должен стоить отчёта.
+            if (e.IsTerminating)
+                WriteCrashReport(e.ExceptionObject);
+        };
+
         // Прописываем пути логов в NLog (GDC) ДО первой записи, читая их прямо из settings.json,
         // чтобы стартовые логи (включая логи парсера) сразу шли в настроенную папку.
         LogConfiguration.ApplyFromSettingsFile();
@@ -63,7 +86,8 @@ internal sealed class Program
                 "Unhandled exception (IsTerminating={Terminating})", e.IsTerminating);
 
             // При IsTerminating=true finally в Main не выполнится: без Flush() Fatal останется
-            // в async-очереди таргета и умрёт вместе с процессом — crash-report без главной строки.
+            // в async-очереди таргета и умрёт вместе с процессом. Сам отчёт пишет первый
+            // обработчик (см. начало Main) — до NLog и до этого Flush().
             LogManager.Flush();
         };
 
@@ -95,6 +119,8 @@ internal sealed class Program
         }
         catch (Exception ex)
         {
+            // Отчёт до Fatal: запись в файл не должна зависеть от NLog и его flush.
+            WriteCrashReport(ex);
             logger.Fatal(ex, "Fatal error while starting application");
             throw;
         }
@@ -194,6 +220,7 @@ internal sealed class Program
         services.AddSingleton<IEventChainService, EventChainService>();
         services.AddSingleton<IFileDialogService, FileDialogService>();
         services.AddSingleton<IUpdateCheckService, UpdateCheckService>();
+        services.AddSingleton<CrashReportStore>();
         services.AddSingleton<IWindowProvider, WindowProvider>();
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<INavigationService, NavigationService>();

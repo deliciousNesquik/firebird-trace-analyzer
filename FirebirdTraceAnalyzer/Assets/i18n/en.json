@@ -819,5 +819,13 @@
   "Settings.UpdateCheck": "Check for updates on startup",
   "Settings.UpdateCheck.Desc": "Once a day, silently compares the installed version with the latest GitHub release. No telemetry — only version numbers.",
   "Toast.UpdateAvailable": "New version available: {0}",
-  "Toast.UpdateAvailable.OpenAbout": "Open About"
+  "Toast.UpdateAvailable.OpenAbout": "Open About",
+  "Crash.Notice.Title": "Last run ended with a fatal error",
+  "Crash.Notice.Subtitle": "A crash report was saved automatically. Details are in the application log.",
+  "Crash.Notice.Version": "Version",
+  "Crash.Notice.Time": "Time",
+  "Crash.Notice.Exception": "Exception",
+  "Crash.Notice.OpenLog": "Open log",
+  "Crash.Notice.OpenFolder": "Open logs folder",
+  "Crash.Notice.Dismiss": "Got it"
 }

@@ -819,5 +819,13 @@
   "Settings.UpdateCheck": "Проверять обновления при запуске",
   "Settings.UpdateCheck.Desc": "Раз в сутки тихо сравнивает установленную версию с последним релизом на GitHub. Без телеметрии — только номера версий.",
   "Toast.UpdateAvailable": "Доступна новая версия: {0}",
-  "Toast.UpdateAvailable.OpenAbout": "О программе"
+  "Toast.UpdateAvailable.OpenAbout": "О программе",
+  "Crash.Notice.Title": "Прошлый запуск завершился фатальной ошибкой",
+  "Crash.Notice.Subtitle": "Отчёт о сбое сохранён автоматически. Подробности — в журнале приложения.",
+  "Crash.Notice.Version": "Версия",
+  "Crash.Notice.Time": "Время",
+  "Crash.Notice.Exception": "Исключение",
+  "Crash.Notice.OpenLog": "Открыть лог",
+  "Crash.Notice.OpenFolder": "Открыть папку логов",
+  "Crash.Notice.Dismiss": "Понятно"
 }

@@ -20,8 +20,9 @@ public static class LogConfiguration
     public const string ParserLogGdcKey = "parserLogFile";
 
     /// <summary>Папка логов по умолчанию: %AppData%/FirebirdTraceAnalyzer/logs (Win) или
-    /// ~/Library/Application Support/FirebirdTraceAnalyzer/logs (macOS) — там же, где settings.json.</summary>
-    private static string DefaultLogDirectory =>
+    /// ~/Library/Application Support/FirebirdTraceAnalyzer/logs (macOS) — там же, где settings.json.
+    /// Публичная с одной целью: CrashReportStore кладёт отчёты в подпапку «crash-reports» рядом.</summary>
+    public static string DefaultLogDirectory =>
         Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "FirebirdTraceAnalyzer", "logs");

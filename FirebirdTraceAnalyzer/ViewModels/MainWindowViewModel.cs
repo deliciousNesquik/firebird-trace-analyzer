@@ -48,6 +48,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly AppSettings _appSettings;
     private readonly UiSectionSettings _uiSettings;
     private readonly IFileDialogService _fileDialogService;
+    private readonly CrashReportStore? _crashReportStore;
     private readonly IFileIngestionService? _ingestion;
     private readonly IPluginManagerService _pluginManager;
     private readonly ISortingService _sortingService;
@@ -259,7 +260,8 @@ public partial class MainWindowViewModel : ViewModelBase
         IFileIngestionService ingestion,
         IToastService toasts,
         IUpdateCheckService? updateCheckService = null,
-        IShortcutRegistry? shortcutRegistry = null)
+        IShortcutRegistry? shortcutRegistry = null,
+        CrashReportStore? crashReportStore = null)
     {
         Logger.Info("Event(s) list(s) are clear");
         VisibleEvents.Clear();
@@ -295,6 +297,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _ingestion = ingestion ?? throw new ArgumentNullException(nameof(ingestion));
         _toasts = toasts ?? throw new ArgumentNullException(nameof(toasts));
         _updateCheckService = updateCheckService;
+        _crashReportStore = crashReportStore;
 
         // Динамические действия «запустить отчёт» для реестра горячих клавиш. Регистрируем
         // сразу после создания коллекций (BuiltInReports/CustomReports — инициализаторы свойств):
@@ -2455,6 +2458,57 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             Logger.Error(ex, "Error opening plugins window");
             StatusMessage = string.Format(Loc.Tr("Status.Main.Error"), ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// На старте: если прошлый запуск завершился фатально, показывает уведомление с crash-отчётом
+    /// (версия, время, тип исключения) и кнопками «открыть лог / папку логов». Вызывается до окна
+    /// восстановления сессии: падение объясняет, зачем восстановление. Отчёт гасится после
+    /// закрытия — уведомление показывается один раз.
+    /// </summary>
+    public async Task PromptCrashNoticeAsync()
+    {
+        if (_crashReportStore is null)
+            return;
+
+        CrashReportInfo? report;
+        try
+        {
+            report = _crashReportStore.TryGetLatest();
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn(ex, "Failed to read crash report");
+            return;
+        }
+
+        if (report is null)
+            return;
+
+        // Лог упавшего запуска мог ротироваться: если файла нет, открываем текущий app-лог.
+        var logFilePath = File.Exists(report.LogPath) ? report.LogPath : LogConfiguration.CurrentAppLogFile;
+
+        var noticeViewModel = new CrashNoticeViewModel();
+        noticeViewModel.Initialize(report, logFilePath, _fileDialogService);
+
+        try
+        {
+            await Dialogs.ShowDialogAsync<object?>(noticeViewModel);
+        }
+        finally
+        {
+            // Любое закрытие трактуем как «прочитано» и гасим ВСЕ отчёты, а не только
+            // показанный: иначе старейший покажется при следующем запуске повторно.
+            // Полная история падений и так живёт в логе приложения (Fatal-записи).
+            try
+            {
+                _crashReportStore.DeleteAll();
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(ex, "Failed to delete crash reports");
+            }
         }
     }
 

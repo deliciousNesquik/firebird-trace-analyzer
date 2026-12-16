@@ -27,6 +27,7 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
     private readonly IThemeService _themeService;
     private readonly ILocalizationService _localizationService;
     private readonly IFileDialogService? _fileDialogService;
+    private readonly CrashReportStore? _crashReportStore;
     private readonly IToastService? _toasts;
     private readonly IShortcutRegistry? _shortcutRegistry;
     private readonly ShortcutFileService? _shortcutFile;
@@ -121,6 +122,7 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
         _themeService = null!;
         _localizationService = null!;
         _fileDialogService = null;
+        _crashReportStore = null;
         AvailableLanguages = new[] { new LanguageOption("en", "English") };
     }
 
@@ -132,7 +134,8 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
         IFileDialogService fileDialogService,
         IToastService? toasts = null,
         IShortcutRegistry? shortcutRegistry = null,
-        ShortcutFileService? shortcutFile = null)
+        ShortcutFileService? shortcutFile = null,
+        CrashReportStore? crashReportStore = null)
     {
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
         _windowProvider = windowProvider ?? throw new ArgumentNullException(nameof(windowProvider));
@@ -142,6 +145,7 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
         _toasts = toasts;
         _shortcutRegistry = shortcutRegistry;
         _shortcutFile = shortcutFile;
+        _crashReportStore = crashReportStore;
 
         AvailableLanguages = _localizationService.AvailableLanguages;
 
@@ -321,6 +325,11 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
         var internalDeleted = LogConfiguration.ClearLogs(LogConfiguration.DefaultInternalLogFile);
         if (internalDeleted > 0)
             Logger.Info("Cleared {Count} internal log file(s)", internalDeleted);
+
+        // Crash-отчёты — та же диагностика приложения: чистятся вместе с логом (отдельной кнопки нет).
+        var crashDeleted = _crashReportStore?.DeleteAll() ?? 0;
+        if (crashDeleted > 0)
+            Logger.Info("Cleared {Count} crash report(s)", crashDeleted);
     }
 
     [RelayCommand]
