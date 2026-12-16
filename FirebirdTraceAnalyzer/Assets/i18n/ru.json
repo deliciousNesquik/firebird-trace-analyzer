@@ -698,6 +698,7 @@
   "Stats.Clear": "Очистить",
   "Stats.Close": "Закрыть",
   "Stats.Summary": "Файлов: {0}, суммарное время {1}",
+  "Stats.Empty": "Пока нет разобранных файлов",
   "Store.Manage.ImportTitle": "Импорт хранилища событий",
   "Store.Manage.ExportTitle": "Экспорт хранилища событий",
   "Store.Manage.StoreFileType": "Хранилище событий (*.db)",

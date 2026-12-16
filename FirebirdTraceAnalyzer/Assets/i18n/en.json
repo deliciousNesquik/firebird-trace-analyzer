@@ -698,6 +698,7 @@
   "Stats.Clear": "Clear",
   "Stats.Close": "Close",
   "Stats.Summary": "{0} file(s), total time {1}",
+  "Stats.Empty": "No parsed files yet",
   "Store.Manage.ImportTitle": "Import event store",
   "Store.Manage.ExportTitle": "Export event store",
   "Store.Manage.StoreFileType": "Event store (*.db)",
