@@ -36,6 +36,12 @@ public interface IEventStoreCoordinator
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The list of events for the specified file hash; otherwise, an empty list.</returns>
     Task<IReadOnlyList<EventBase>> ReadFileAsync(string fileHash, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Метаданные файла из хранилища по хэшу (включая счётчик пропущенных блоков) или null,
+    /// если файла нет, хранилище выключено или произошёл сбой.
+    /// </summary>
+    Task<TraceFileInfoModel?> TryGetFileInfoAsync(string fileHash);
     
     /// <summary>
     /// Manifest of files in the storage (for session recovery). Empty list in case of failure or if the storage is disabled.

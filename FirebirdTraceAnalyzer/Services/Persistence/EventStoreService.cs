@@ -25,6 +25,9 @@ public sealed class EventStoreService : IEventStore
     private readonly string _dbPath;
     private readonly SqliteConnection _connection;
 
+    /// <summary>Есть ли в таблице files колонка skipped_blocks (нет — источник записан старой сборкой).</summary>
+    private readonly bool _hasSkippedBlocksColumn;
+
     public EventStoreService(string dbPath) : this(dbPath, writable: true)
     {
     }
@@ -50,12 +53,17 @@ public sealed class EventStoreService : IEventStore
             Exec("PRAGMA synchronous=NORMAL;"); // безопасно при WAL, заметно ускоряет пакетную запись
             Exec("PRAGMA foreign_keys=ON;");
             EnsureSchema();
+            _hasSkippedBlocksColumn = true; // EnsureSchema гарантировал колонку (свежий CREATE или ALTER)
         }
         else
         {
             // Открываем источник только на чтение: файл пользователя не трогаем.
             _connection = new SqliteConnection($"Data Source={_dbPath};Mode=ReadOnly");
             _connection.Open();
+
+            // Источник может быть записан старой сборкой без колонки — SELECT под неё соберём
+            // условно (схема read-only источника в рамках соединения меняться не может).
+            _hasSkippedBlocksColumn = ColumnExists("files", "skipped_blocks");
         }
     }
 
@@ -80,6 +88,7 @@ CREATE TABLE IF NOT EXISTS files (
     id INTEGER PRIMARY KEY AUTOINCREMENT, hash TEXT NOT NULL UNIQUE,
     name TEXT NOT NULL, path TEXT NOT NULL, size INTEGER NOT NULL,
     start_ts INTEGER NOT NULL, end_ts INTEGER NOT NULL, event_count INTEGER NOT NULL,
+    skipped_blocks INTEGER,
     imported_ts INTEGER NOT NULL);
 
 CREATE TABLE IF NOT EXISTS sql_text (
@@ -127,6 +136,13 @@ CREATE INDEX IF NOT EXISTS ix_perfitem_event ON perf_table_item(event_seq);");
         // ix_event_type убран: запросы стора не фильтруют по типу (фильтрация типов — в памяти UI),
         // индекс на 5.7M строк только раздувал БД.
 
+        // skipped_blocks добавлен аддитивно, версия схемы НЕ поднята: сброс (DROP-путь выше)
+        // стёр бы хранилища пользователей ради одной колонки. Колонка опциональна — старые
+        // сборки её не читают, новая на старой БД досоздаёт её здесь. Проверка через table_info,
+        // без перехвата исключения дубликата.
+        if (!ColumnExists("files", "skipped_blocks"))
+            Exec("ALTER TABLE files ADD COLUMN skipped_blocks INTEGER;");
+
         Exec($"PRAGMA user_version={SchemaVersion};");
     }
 
@@ -135,6 +151,20 @@ CREATE INDEX IF NOT EXISTS ix_perfitem_event ON perf_table_item(event_seq);");
         using var c = _connection.CreateCommand();
         c.CommandText = "PRAGMA user_version;";
         return Convert.ToInt32(c.ExecuteScalar() ?? 0);
+    }
+
+    private bool ColumnExists(string table, string column)
+    {
+        using var c = _connection.CreateCommand();
+        c.CommandText = $"PRAGMA table_info({table});";
+        using var r = c.ExecuteReader();
+        while (r.Read())
+        {
+            if (string.Equals(r.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
 
     // ---------------------------------------------------------------- write
@@ -158,8 +188,8 @@ CREATE INDEX IF NOT EXISTS ix_perfitem_event ON perf_table_item(event_seq);");
         using (var ins = _connection.CreateCommand())
         {
             ins.Transaction = tx;
-            ins.CommandText = @"INSERT INTO files(hash,name,path,size,start_ts,end_ts,event_count,imported_ts)
-                                VALUES($h,$n,$p,$s,$st,$et,0,$i) RETURNING id;";
+            ins.CommandText = @"INSERT INTO files(hash,name,path,size,start_ts,end_ts,event_count,skipped_blocks,imported_ts)
+                                VALUES($h,$n,$p,$s,$st,$et,0,$sk,$i) RETURNING id;";
             ins.Parameters.AddWithValue("$h", file.FileHash);
             ins.Parameters.AddWithValue("$n", file.FileName);
             ins.Parameters.AddWithValue("$p", file.FilePath);
@@ -167,6 +197,7 @@ CREATE INDEX IF NOT EXISTS ix_perfitem_event ON perf_table_item(event_seq);");
             ins.Parameters.AddWithValue("$st", file.StartTrace.Ticks);
             ins.Parameters.AddWithValue("$et", file.EndTrace.Ticks);
             ins.Parameters.AddWithValue("$i", DateTime.UtcNow.Ticks);
+            ins.Parameters.AddWithValue("$sk", (object?)file.SkippedBlocks ?? DBNull.Value);
             fileId = (long)ins.ExecuteScalar()!;
         }
 
@@ -666,12 +697,36 @@ RETURNING seq;");
     {
         var list = new List<TraceFileInfoModel>();
         using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "SELECT hash,name,path,size,start_ts,end_ts,event_count FROM files ORDER BY start_ts;";
+        cmd.CommandText = $"SELECT {FileColumns} FROM files ORDER BY start_ts;";
         using var r = cmd.ExecuteReader();
         while (r.Read())
-            list.Add(new TraceFileInfoModel(r.GetString(1), r.GetString(2), r.GetInt64(3),
-                new DateTime(r.GetInt64(4)), new DateTime(r.GetInt64(5)), r.GetInt64(6), r.GetString(0)));
+            list.Add(MapFileRow(r));
         return list;
+    }
+
+    /// <summary>Метаданные одного файла по хэшу (включая skipped_blocks) или null, если файла нет.</summary>
+    public TraceFileInfoModel? GetFile(string fileHash)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = $"SELECT {FileColumns} FROM files WHERE hash=$h LIMIT 1;";
+        cmd.Parameters.AddWithValue("$h", fileHash);
+        using var r = cmd.ExecuteReader();
+        return r.Read() ? MapFileRow(r) : null;
+    }
+
+    /// <summary>
+    /// Колонки манифеста files: skipped_blocks есть только в хранилищах этой и более новых
+    /// сборок (read-only источник старой сборки — без неё).
+    /// </summary>
+    private string FileColumns => _hasSkippedBlocksColumn
+        ? "hash,name,path,size,start_ts,end_ts,event_count,skipped_blocks"
+        : "hash,name,path,size,start_ts,end_ts,event_count";
+
+    private static TraceFileInfoModel MapFileRow(SqliteDataReader r)
+    {
+        int? skipped = r.FieldCount > 7 && !r.IsDBNull(7) ? r.GetInt32(7) : null;
+        return new TraceFileInfoModel(r.GetString(1), r.GetString(2), r.GetInt64(3),
+            new DateTime(r.GetInt64(4)), new DateTime(r.GetInt64(5)), r.GetInt64(6), r.GetString(0), skipped);
     }
 
     public void DeleteFile(string fileHash)

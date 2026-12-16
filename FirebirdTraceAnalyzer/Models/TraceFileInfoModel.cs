@@ -12,7 +12,8 @@
 /// <param name="FileHash">Content hash used to identify the file.</param>
 /// <param name="SkippedBlocks">
 /// Blocks the parser could not turn into events (warning severity and above), or null when
-/// unknown — files restored from the local store have no warning data (see GLOSSARY.md).
+/// unknown — the count is persisted in the local store (files.skipped_blocks), so only store
+/// entries written by older builds have no value (see GLOSSARY.md).
 /// </param>
 public sealed record TraceFileInfoModel(
     string FileName,

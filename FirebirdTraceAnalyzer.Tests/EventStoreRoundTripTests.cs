@@ -7,6 +7,7 @@ using FirebirdTraceAnalyzer.Services.Persistence;
 using FirebirdTraceParser.Models.Enums;
 using FirebirdTraceParser.Models.Events;
 using FirebirdTraceParser.Models.ValueObjects;
+using Microsoft.Data.Sqlite;
 
 namespace FirebirdTraceAnalyzer.Tests;
 
@@ -122,11 +123,64 @@ public sealed class EventStoreRoundTripTests
 
     private static DateTime T(int i) => new DateTime(2026, 7, 7, 11, 0, 0, DateTimeKind.Utc).AddMilliseconds(i * 137 + 0.4);
 
-    private static TraceFileInfoModel File(string hash, string name, long size = 1000) =>
-        new(name, "/logs/" + name, size, T(0), T(15), 16, hash);
+    private static TraceFileInfoModel File(string hash, string name, long size = 1000, int? skipped = null) =>
+        new(name, "/logs/" + name, size, T(0), T(15), 16, hash, skipped);
 
     private static string TempDb() =>
         Path.Combine(Path.GetTempPath(), $"eventstore-test-{Guid.NewGuid():N}.db");
+
+    private static void ExecRaw(string dbPath, string sql)
+    {
+        using var c = new SqliteConnection($"Data Source={dbPath}");
+        c.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.ExecuteNonQuery();
+    }
+
+    // ---- персистентность счётчика пропущенных блоков ----
+
+    [Fact]
+    public void WriteFile_PersistsSkippedBlocksToManifest()
+    {
+        var db = TempDb();
+        using (var store = new EventStoreService(db))
+        {
+            store.WriteFile(File("H1", "1.log", skipped: 42), SampleEvents());
+            store.WriteFile(File("H2", "2.log"), SampleEvents()); // прежнее поведение: без счётчика
+        }
+
+        using var reopened = new EventStoreService(db);
+        var files = reopened.ListFiles();
+
+        Assert.Equal(42, files.Single(f => f.FileName == "1.log").SkippedBlocks);
+        Assert.Null(files.Single(f => f.FileName == "2.log").SkippedBlocks);
+        Assert.Equal(42, reopened.GetFile("H1")!.SkippedBlocks);
+        Assert.Null(reopened.GetFile("H2")!.SkippedBlocks);
+        Assert.Null(reopened.GetFile("UNKNOWN"));
+    }
+
+    [Fact]
+    public void EnsureSchema_AddsSkippedBlocksColumn_ToLegacyStore()
+    {
+        var db = TempDb();
+        using (var store = new EventStoreService(db))
+            store.WriteFile(File("H", "f.log"), SampleEvents());
+
+        // Деградируем до схемы старой сборки: колонки нет, user_version прежний (сброса не будет).
+        ExecRaw(db, "ALTER TABLE files DROP COLUMN skipped_blocks;");
+
+        using (var store = new EventStoreService(db))
+        {
+            // Колонка досоздана аддитивно; строка старой записи читается со «значением неизвестно».
+            Assert.Null(store.ListFiles().Single().SkippedBlocks);
+
+            // Запись со счётчиком работает, чтение возвращает его.
+            store.WriteFile(File("H", "f.log", skipped: 7), SampleEvents());
+            Assert.Equal(7, store.ListFiles().Single().SkippedBlocks);
+            Assert.Equal(7, store.GetFile("H")!.SkippedBlocks);
+        }
+    }
 
     // ---- сами тесты ----
 

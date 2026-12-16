@@ -25,8 +25,10 @@ _Avoid_: parse error, log warning
 **Skipped block** («пропущенный блок»):
 A trace block the parser failed to turn into an event; its events are missing from the app.
 Counted as a `ParsingWarning` with Severity ≥ Warning — this single number is what the UI
-surfaces. For files loaded from the store cache the count is unknown (not persisted), shown
-as «—»/`null`, never as zero.
+surfaces. The count is persisted in the store (`files.skipped_blocks`), so files re-opened
+from the cache or restored after a crash keep it. In the parser statistics table a
+store-cache row still shows «—» (the parse itself did not run); `null` remains only for
+store entries written by older builds. It is never shown as zero when unknown.
 _Avoid_: parse error, failed block, bad line
 
 **Statement kind** («класс statement»):

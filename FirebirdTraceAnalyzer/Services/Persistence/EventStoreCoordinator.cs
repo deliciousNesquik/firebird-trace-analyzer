@@ -97,6 +97,23 @@ public sealed class EventStoreCoordinator : IEventStoreCoordinator
         return await dispatcher.RunAsync(store => store.ReadFile(fileHash));
     }
 
+    public async Task<TraceFileInfoModel?> TryGetFileInfoAsync(string fileHash)
+    {
+        var dispatcher = Dispatcher;
+        if (dispatcher is null)
+            return null;
+
+        try
+        {
+            return await dispatcher.RunAsync(store => store.GetFile(fileHash));
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn(ex, "EventStore: GetFile failed for {Hash}", fileHash);
+            return null;
+        }
+    }
+
     public async Task<IReadOnlyList<TraceFileInfoModel>> ListFilesAsync()
     {
         var dispatcher = Dispatcher;

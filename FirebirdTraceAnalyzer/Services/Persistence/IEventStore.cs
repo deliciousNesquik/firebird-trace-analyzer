@@ -27,6 +27,9 @@ public interface IEventStoreReader
     /// <summary>Список файлов в хранилище (манифест).</summary>
     IReadOnlyList<TraceFileInfoModel> ListFiles();
 
+    /// <summary>Метаданные одного файла по хэшу (включая счётчик пропущенных блоков) или null.</summary>
+    TraceFileInfoModel? GetFile(string fileHash);
+
     /// <summary>
     /// Стрим событий по диапазону времени (без загрузки всего в память).
     /// <para>

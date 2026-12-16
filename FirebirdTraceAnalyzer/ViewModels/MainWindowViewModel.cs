@@ -1348,7 +1348,8 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>
     /// Единый фидбек «файлы загружены»: зелёный тост успеха, а при пропущенных блоках парсинга —
     /// warning-тост ВМЕСТО него (советник: warning заменяет, а не дополняет success), с кнопкой
-    /// «открыть лог» для деталей. Кэш-файлы в сумму не попадают (SkippedBlocks = null).
+    /// «открыть лог» для деталей. Счётчик пропущенных блоков персистится в сторе, поэтому
+    /// кэш-файлы тоже попадают в сумму (восстановленным значением, не нулём).
     /// </summary>
     private void ShowLoadFeedbackToast(int addedCount, int skippedTotal, string successStatus)
     {
@@ -1457,6 +1458,11 @@ public partial class MainWindowViewModel : ViewModelBase
             : await _storeCoordinator.ReadFileAsync(fileHash, cancellationToken);
         readSw.Stop();
 
+        // Метаданные из манифеста стора: счётчик пропущенных блоков персистится при записи
+        // (files.skipped_blocks) и теперь доезжает до карточки восстановленного файла.
+        var stored = _storeCoordinator is null ? null : await _storeCoordinator.TryGetFileInfoAsync(fileHash);
+        var storedSkipped = stored?.SkippedBlocks;
+
         var events = restored as List<EventBase> ?? restored.ToList();
 
         _eventsByFileHash[fileHash] = events;
@@ -1466,8 +1472,9 @@ public partial class MainWindowViewModel : ViewModelBase
         ingestSw.Stop();
         _durationsDirty = true;
 
-        // Кэш-файл: предупреждения не персистятся, счётчик неизвестен — 0 (в таблице покажется «—»).
-        Telemetry?.RecordProduce(fileInfo.Name, readSw.ElapsedMilliseconds, events.Count, fileInfo.Length, ParseSource.StoreCache, fromCache: true, skippedBlocks: 0);
+        // Кэш-файл: в таблице статистики всё равно «—» (FromCache — разбор не выполнялся),
+        // но суммарный skipped берём сохранённый, а не ноль.
+        Telemetry?.RecordProduce(fileInfo.Name, readSw.ElapsedMilliseconds, events.Count, fileInfo.Length, ParseSource.StoreCache, fromCache: true, skippedBlocks: storedSkipped ?? 0);
         Telemetry?.AddUi(fileInfo.Name, ingestSw.ElapsedMilliseconds);
 
         var startTrace = events.Count > 0 ? events[0].Timestamp : DateTime.MinValue;
@@ -1482,7 +1489,8 @@ public partial class MainWindowViewModel : ViewModelBase
             startTrace,
             endTrace,
             events.Count,
-            fileHash);
+            fileHash,
+            storedSkipped);
     }
 
     /// <summary>
