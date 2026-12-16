@@ -12,35 +12,59 @@ public static class BuiltInReportTemplates
 {
     public static IReadOnlyList<ReportTemplate> GetAll()
     {
+        // SQL-шаблоны расщеплены на пользовательские и системные варианты (StatementKind);
+        // процедурные события не классифицируются — у них нет SQL-текста, поэтому не расщепляются.
         return new List<ReportTemplate>
         {
-            CreateTop5StatementsTemplate(),
+            CreateTop5StatementsTemplate(system: false),
+            CreateTop5StatementsTemplate(system: true),
             CreateTop10ProceduresTemplate(),
             CreateErrorReportTemplate(),
             CreateErrorsByUserTemplate(),
-            CreateSqlSumExecuteTimeTemplate(),
+            CreateSqlSumExecuteTimeTemplate(system: false),
+            CreateSqlSumExecuteTimeTemplate(system: true),
             CreateProcedureSumExecuteTimeTemplate(),
-            CreateSqlCallCountTemplate(),
+            CreateSqlCallCountTemplate(system: false),
+            CreateSqlCallCountTemplate(system: true),
             CreateProcedureCallCountTemplate()
         };
     }
 
     /// <summary>
-    /// Шаблон "Top 5 Slowest Statements"
+    /// Фильтр по происхождению SQL (GLOSSARY: "Statement kind"): пользовательские высказывания
+    /// или системные (каталожные чтения RDB$/SEC$/PLG$, мониторинг MON$, session-команды).
+    /// EventType-фильтр шаблона гарантирует, что до kind-фильтра доезжают только statement-события.
     /// </summary>
-    private static ReportTemplate CreateTop5StatementsTemplate()
+    private static ReportFilterConfig StatementKindFilter(bool system) => new()
+    {
+        DisplayName = "Statement kind",
+        FilterId = "filter_statementkind",
+        PropertyPath = "StatementKind",
+        IsActive = true,
+        SelectedValues = system
+            ? [StatementKind.Catalog, StatementKind.Monitoring, StatementKind.Session]
+            : [StatementKind.User]
+    };
+
+    /// <summary>
+    /// Шаблон "Top 5 Slowest Statements": system=false — пользовательский SQL (StatementKind=User),
+    /// system=true — системный (Catalog/Monitoring/Session).
+    /// </summary>
+    private static ReportTemplate CreateTop5StatementsTemplate(bool system)
     {
         return new ReportTemplate
         {
-            Id = "builtin_top5_statements",
-            Name = Loc.Tr("Report.BuiltIn.Top5Statements.Name"),
-            Description = Loc.Tr("Report.BuiltIn.Top5Statements.Description"),
+            Id = system ? "builtin_top5_statements_system" : "builtin_top5_statements",
+            Name = Loc.Tr(system ? "Report.BuiltIn.Top5StatementsSystem.Name" : "Report.BuiltIn.Top5Statements.Name"),
+            Description = Loc.Tr(system
+                ? "Report.BuiltIn.Top5StatementsSystem.Description"
+                : "Report.BuiltIn.Top5Statements.Description"),
             Author = "System",
             IsBuiltIn = true,
             
             Header = new ReportHeader
             {
-                Title = "Top 5 Slowest SQL Statements",
+                Title = system ? "Top 5 Slowest SQL Statements (System)" : "Top 5 Slowest SQL Statements (User)",
                 Subtitle = "Performance Analysis Report",
                 ShowLogo = true,
                 ShowGeneratedDate = true,
@@ -202,7 +226,8 @@ public static class BuiltInReportTemplates
                     PropertyPath = "EventType",
                     IsActive = true,
                     SelectedValues = [EventType.ExecuteStatementFinish]
-                }
+                },
+                StatementKindFilter(system)
             ],
             SortByField = "Performance.ExecuteMs",
             SortDescending = true,
@@ -211,7 +236,7 @@ public static class BuiltInReportTemplates
             SupportedFormats = new List<ReportFormat> { ReportFormat.Pdf, ReportFormat.Docx, ReportFormat.Xlsx, ReportFormat.Csv },
             DefaultFormat = ReportFormat.Pdf,
             
-            Tags = new List<string> { "performance", "sql", "statements", "top5" }
+            Tags = new List<string> { "performance", "sql", "statements", "top5", system ? "system" : "user" }
         };
     }
 
@@ -633,20 +658,23 @@ public static class BuiltInReportTemplates
     /// <summary>
     /// Шаблон "SQL by Total Execution Time" — суммарное время выполнения в разрезе SQL-текста
     /// (GROUP BY Sql + SUM(Performance.ExecuteMs), сортировка по убыванию суммы).
+    /// system=false — пользовательский SQL, system=true — системный (Catalog/Monitoring/Session).
     /// </summary>
-    private static ReportTemplate CreateSqlSumExecuteTimeTemplate()
+    private static ReportTemplate CreateSqlSumExecuteTimeTemplate(bool system)
     {
         return new ReportTemplate
         {
-            Id = "builtin_sql_sum_execute_time",
-            Name = Loc.Tr("Report.BuiltIn.SqlSumExecuteTime.Name"),
-            Description = Loc.Tr("Report.BuiltIn.SqlSumExecuteTime.Description"),
+            Id = system ? "builtin_sql_sum_execute_time_system" : "builtin_sql_sum_execute_time",
+            Name = Loc.Tr(system ? "Report.BuiltIn.SqlSumExecuteTimeSystem.Name" : "Report.BuiltIn.SqlSumExecuteTime.Name"),
+            Description = Loc.Tr(system
+                ? "Report.BuiltIn.SqlSumExecuteTimeSystem.Description"
+                : "Report.BuiltIn.SqlSumExecuteTime.Description"),
             Author = "System",
             IsBuiltIn = true,
 
             Header = new ReportHeader
             {
-                Title = "SQL by Total Execution Time",
+                Title = system ? "SQL by Total Execution Time (System)" : "SQL by Total Execution Time (User)",
                 Subtitle = "Aggregated execution time per SQL statement",
                 ShowLogo = true,
                 ShowGeneratedDate = true,
@@ -729,14 +757,15 @@ public static class BuiltInReportTemplates
                     PropertyPath = "EventType",
                     IsActive = true,
                     SelectedValues = [EventType.ExecuteStatementFinish]
-                }
+                },
+                StatementKindFilter(system)
             ],
             SortDescending = true,
 
             SupportedFormats = new List<ReportFormat> { ReportFormat.Pdf, ReportFormat.Docx, ReportFormat.Xlsx, ReportFormat.Csv },
             DefaultFormat = ReportFormat.Pdf,
 
-            Tags = new List<string> { "sql", "performance", "aggregate", "sum" }
+            Tags = new List<string> { "sql", "performance", "aggregate", "sum", system ? "system" : "user" }
         };
     }
 
@@ -853,20 +882,23 @@ public static class BuiltInReportTemplates
     /// <summary>
     /// Шаблон "SQL by Call Count" — количество вызовов в разрезе SQL-текста
     /// (GROUP BY Sql + COUNT, сортировка по убыванию числа вызовов).
+    /// system=false — пользовательский SQL, system=true — системный (Catalog/Monitoring/Session).
     /// </summary>
-    private static ReportTemplate CreateSqlCallCountTemplate()
+    private static ReportTemplate CreateSqlCallCountTemplate(bool system)
     {
         return new ReportTemplate
         {
-            Id = "builtin_sql_call_count",
-            Name = Loc.Tr("Report.BuiltIn.SqlCallCount.Name"),
-            Description = Loc.Tr("Report.BuiltIn.SqlCallCount.Description"),
+            Id = system ? "builtin_sql_call_count_system" : "builtin_sql_call_count",
+            Name = Loc.Tr(system ? "Report.BuiltIn.SqlCallCountSystem.Name" : "Report.BuiltIn.SqlCallCount.Name"),
+            Description = Loc.Tr(system
+                ? "Report.BuiltIn.SqlCallCountSystem.Description"
+                : "Report.BuiltIn.SqlCallCount.Description"),
             Author = "System",
             IsBuiltIn = true,
 
             Header = new ReportHeader
             {
-                Title = "SQL by Call Count",
+                Title = system ? "SQL by Call Count (System)" : "SQL by Call Count (User)",
                 Subtitle = "How many times each SQL statement was executed",
                 ShowLogo = true,
                 ShowGeneratedDate = true,
@@ -948,14 +980,15 @@ public static class BuiltInReportTemplates
                     PropertyPath = "EventType",
                     IsActive = true,
                     SelectedValues = [EventType.ExecuteStatementFinish]
-                }
+                },
+                StatementKindFilter(system)
             ],
             SortDescending = true,
 
             SupportedFormats = new List<ReportFormat> { ReportFormat.Pdf, ReportFormat.Docx, ReportFormat.Xlsx, ReportFormat.Csv },
             DefaultFormat = ReportFormat.Pdf,
 
-            Tags = new List<string> { "sql", "aggregate", "count", "calls" }
+            Tags = new List<string> { "sql", "aggregate", "count", "calls", system ? "system" : "user" }
         };
     }
 
