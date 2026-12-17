@@ -3,7 +3,7 @@ using Avalonia.Controls.Primitives;
 
 namespace FirebirdTraceAnalyzer.Controls.EventCards;
 
-public class TriggerFinishEventCard : TransactionalEventCardBase
+public class TriggerFinishEventCard : FinishEventCardBase
 {
     public static readonly StyledProperty<string> TriggerNameProperty =
         AvaloniaProperty.Register<TriggerFinishEventCard, string>(nameof(TriggerName), "<not set>");

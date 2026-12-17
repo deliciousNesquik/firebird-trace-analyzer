@@ -70,6 +70,10 @@
         <DependentUpon>AttachDatabaseEventCard.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
+      <Compile Update="Controls\EventCards\PerfTableBlock.axaml.cs">
+        <DependentUpon>PerfTableBlock.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
       <Compile Update="Controls\EventCards\DetachDatabaseEventCard.axaml.cs">
         <DependentUpon>DetachDatabaseEventCard.axaml</DependentUpon>
         <SubType>Code</SubType>

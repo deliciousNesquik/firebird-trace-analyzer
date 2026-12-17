@@ -1,0 +1,197 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:converters="clr-namespace:FirebirdTraceAnalyzer.Converters"
+        xmlns:loc="clr-namespace:FirebirdTraceAnalyzer.Localization"
+        xmlns:events="using:FirebirdTraceAnalyzer.Controls.EventCards">
+
+    <!--
+        Блок таблицы производительности (дизайн утверждён по мокапу):
+        строки и колонки без обводок, разделение — волосяная линия снизу; нули приглушены;
+        ненулевые Backout/Purge/Expunge — янтарные; сортировка кликом по заголовку
+        (ctrl/cmd — множественная с приоритетом); лимит высоты — скролл внутри блока,
+        шапка закреплена ВНЕ ScrollViewer ( Avalonia не умеет position:sticky );
+        сворачиваний нет. Нет данных — блок скрыт целиком.
+    -->
+    <Style Selector="events|PerfTableBlock">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel Spacing="6">
+                    <Grid>
+                        <Grid x:Name="PART_Header" ColumnDefinitions="1.4*,*,*,*,*,*,*,*,*"
+                              ToolTip.Tip="{loc:Tr EventCard.PerfTable.SortHint}">
+                            <Border Grid.Column="0" x:Name="PART_Cell0" Tag="0" Background="Transparent" Cursor="Hand">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Classes="perf-label" Text="{loc:Tr EventCard.PerfTable.Table}" />
+                                    <TextBlock x:Name="PART_Arrow0" Classes="perf-arrow" IsVisible="False" />
+                                    <Border x:Name="PART_Prio0" Classes="perf-prio" IsVisible="False">
+                                        <TextBlock x:Name="PART_PrioText0" Classes="perf-prio-text" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" x:Name="PART_Cell1" Tag="1" Background="Transparent" Cursor="Hand">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Classes="perf-label" Text="{loc:Tr EventCard.PerfTable.Natural}" />
+                                    <TextBlock x:Name="PART_Arrow1" Classes="perf-arrow" IsVisible="False" />
+                                    <Border x:Name="PART_Prio1" Classes="perf-prio" IsVisible="False">
+                                        <TextBlock x:Name="PART_PrioText1" Classes="perf-prio-text" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" x:Name="PART_Cell2" Tag="2" Background="Transparent" Cursor="Hand">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Classes="perf-label" Text="{loc:Tr EventCard.PerfTable.Index}" />
+                                    <TextBlock x:Name="PART_Arrow2" Classes="perf-arrow" IsVisible="False" />
+                                    <Border x:Name="PART_Prio2" Classes="perf-prio" IsVisible="False">
+                                        <TextBlock x:Name="PART_PrioText2" Classes="perf-prio-text" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="3" x:Name="PART_Cell3" Tag="3" Background="Transparent" Cursor="Hand">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Classes="perf-label" Text="{loc:Tr EventCard.PerfTable.Update}" />
+                                    <TextBlock x:Name="PART_Arrow3" Classes="perf-arrow" IsVisible="False" />
+                                    <Border x:Name="PART_Prio3" Classes="perf-prio" IsVisible="False">
+                                        <TextBlock x:Name="PART_PrioText3" Classes="perf-prio-text" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="4" x:Name="PART_Cell4" Tag="4" Background="Transparent" Cursor="Hand">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Classes="perf-label" Text="{loc:Tr EventCard.PerfTable.Insert}" />
+                                    <TextBlock x:Name="PART_Arrow4" Classes="perf-arrow" IsVisible="False" />
+                                    <Border x:Name="PART_Prio4" Classes="perf-prio" IsVisible="False">
+                                        <TextBlock x:Name="PART_PrioText4" Classes="perf-prio-text" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="5" x:Name="PART_Cell5" Tag="5" Background="Transparent" Cursor="Hand">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Classes="perf-label" Text="{loc:Tr EventCard.PerfTable.Delete}" />
+                                    <TextBlock x:Name="PART_Arrow5" Classes="perf-arrow" IsVisible="False" />
+                                    <Border x:Name="PART_Prio5" Classes="perf-prio" IsVisible="False">
+                                        <TextBlock x:Name="PART_PrioText5" Classes="perf-prio-text" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="6" x:Name="PART_Cell6" Tag="6" Background="Transparent" Cursor="Hand">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Classes="perf-label" Text="{loc:Tr EventCard.PerfTable.Backout}" />
+                                    <TextBlock x:Name="PART_Arrow6" Classes="perf-arrow" IsVisible="False" />
+                                    <Border x:Name="PART_Prio6" Classes="perf-prio" IsVisible="False">
+                                        <TextBlock x:Name="PART_PrioText6" Classes="perf-prio-text" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="7" x:Name="PART_Cell7" Tag="7" Background="Transparent" Cursor="Hand">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Classes="perf-label" Text="{loc:Tr EventCard.PerfTable.Purge}" />
+                                    <TextBlock x:Name="PART_Arrow7" Classes="perf-arrow" IsVisible="False" />
+                                    <Border x:Name="PART_Prio7" Classes="perf-prio" IsVisible="False">
+                                        <TextBlock x:Name="PART_PrioText7" Classes="perf-prio-text" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="8" x:Name="PART_Cell8" Tag="8" Background="Transparent" Cursor="Hand">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock Classes="perf-label" Text="{loc:Tr EventCard.PerfTable.Expunge}" />
+                                    <TextBlock x:Name="PART_Arrow8" Classes="perf-arrow" IsVisible="False" />
+                                    <Border x:Name="PART_Prio8" Classes="perf-prio" IsVisible="False">
+                                        <TextBlock x:Name="PART_PrioText8" Classes="perf-prio-text" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                        <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource BorderBrush}" Opacity="0.35" />
+                    </Grid>
+
+                    <ScrollViewer x:Name="PART_Scroll" MaxHeight="312" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="PART_Rows">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="events:PerfTableRow">
+                                    <Grid>
+                                        <Grid ColumnDefinitions="1.4*,*,*,*,*,*,*,*,*">
+                                            <TextBlock Grid.Column="0" Classes="perf-name" Text="{Binding TableName}"
+                                                       ToolTip.Tip="{Binding TableName}" />
+                                            <TextBlock Grid.Column="1" Classes="perf-num" Text="{Binding Natural}"
+                                                       Classes.zero="{Binding Natural, Converter={x:Static converters:IsZeroConverter.Instance}}"
+                                                       />
+                                            <TextBlock Grid.Column="2" Classes="perf-num" Text="{Binding Index}"
+                                                       Classes.zero="{Binding Index, Converter={x:Static converters:IsZeroConverter.Instance}}"
+                                                       />
+                                            <TextBlock Grid.Column="3" Classes="perf-num" Text="{Binding Update}"
+                                                       Classes.zero="{Binding Update, Converter={x:Static converters:IsZeroConverter.Instance}}"
+                                                       />
+                                            <TextBlock Grid.Column="4" Classes="perf-num" Text="{Binding Insert}"
+                                                       Classes.zero="{Binding Insert, Converter={x:Static converters:IsZeroConverter.Instance}}"
+                                                       />
+                                            <TextBlock Grid.Column="5" Classes="perf-num" Text="{Binding Delete}"
+                                                       Classes.zero="{Binding Delete, Converter={x:Static converters:IsZeroConverter.Instance}}"
+                                                       />
+                                            <TextBlock Grid.Column="6" Classes="perf-num" Text="{Binding Backout}"
+                                                       Classes.zero="{Binding Backout, Converter={x:Static converters:IsZeroConverter.Instance}}"
+                                                       Classes.diag="{Binding Backout, Converter={x:Static converters:NotZeroConverter.Instance}}" />
+                                            <TextBlock Grid.Column="7" Classes="perf-num" Text="{Binding Purge}"
+                                                       Classes.zero="{Binding Purge, Converter={x:Static converters:IsZeroConverter.Instance}}"
+                                                       Classes.diag="{Binding Purge, Converter={x:Static converters:NotZeroConverter.Instance}}" />
+                                            <TextBlock Grid.Column="8" Classes="perf-num" Text="{Binding Expunge}"
+                                                       Classes.zero="{Binding Expunge, Converter={x:Static converters:IsZeroConverter.Instance}}"
+                                                       Classes.diag="{Binding Expunge, Converter={x:Static converters:NotZeroConverter.Instance}}" />
+                                        </Grid>
+                                        <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource BorderBrush}" Opacity="0.35" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!-- Классы уникальны для этого контрола, поэтому селекторы без /template/:
+         содержимое DataTemplate ItemsControl — контент, а не часть шаблона. -->
+    <Style Selector="events|PerfTableBlock TextBlock.perf-label">
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        <Setter Property="Padding" Value="0,2,14,2" />
+    </Style>
+    <Style Selector="events|PerfTableBlock TextBlock.perf-arrow">
+        <Setter Property="FontSize" Value="8" />
+        <Setter Property="Foreground" Value="{DynamicResource ButtonFocusedBorderBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="events|PerfTableBlock Border.perf-prio">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ButtonFocusedBorderBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+    <Style Selector="events|PerfTableBlock TextBlock.perf-prio-text">
+        <Setter Property="FontSize" Value="9" />
+        <Setter Property="Foreground" Value="{DynamicResource ButtonFocusedBorderBrush}" />
+        <Setter Property="TextAlignment" Value="Center" />
+    </Style>
+    <Style Selector="events|PerfTableBlock TextBlock.perf-name">
+        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="0,4,14,4" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="events|PerfTableBlock TextBlock.perf-num">
+        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="Padding" Value="0,4,14,4" />
+    </Style>
+    <Style Selector="events|PerfTableBlock TextBlock.perf-num.zero">
+        <Setter Property="Opacity" Value="0.35" />
+    </Style>
+    <Style Selector="events|PerfTableBlock TextBlock.perf-num.diag">
+        <Setter Property="Foreground" Value="{DynamicResource PerfTableDiagnosticBrush}" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+</Styles>

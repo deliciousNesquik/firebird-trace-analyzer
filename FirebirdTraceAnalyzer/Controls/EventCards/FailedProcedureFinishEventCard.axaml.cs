@@ -5,7 +5,7 @@ using FirebirdTraceParser.Models.ValueObjects;
 
 namespace FirebirdTraceAnalyzer.Controls.EventCards;
 
-public class FailedProcedureFinishEventCard : TransactionalEventCardBase
+public class FailedProcedureFinishEventCard : FinishEventCardBase
 {
     public static readonly StyledProperty<string> ProcedureNameProperty =
         AvaloniaProperty.Register<FailedProcedureFinishEventCard, string>(nameof(ProcedureName), "<not set>");

@@ -5,7 +5,7 @@ using FirebirdTraceParser.Models.ValueObjects;
 
 namespace FirebirdTraceAnalyzer.Controls.EventCards;
 
-public class StatementFinishEventCard : TransactionalEventCardBase
+public class StatementFinishEventCard : FinishEventCardBase
 {
     public static readonly StyledProperty<long> StatementIdProperty =
         AvaloniaProperty.Register<StatementFinishEventCard, long>(nameof(StatementId), 0);

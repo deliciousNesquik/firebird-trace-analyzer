@@ -54,6 +54,7 @@
 
     <SolidColorBrush x:Key="WarningSurfaceBrush" Color="#FEF7E6" />
     <SolidColorBrush x:Key="WarningBorderBrush" Color="#F5E0A6" />
+    <SolidColorBrush x:Key="PerfTableDiagnosticBrush" Color="#8F6400" />
     <SolidColorBrush x:Key="WarningTextBrush" Color="#8A6D1B" />
 
     <!-- 7. Палитра событий трассировки (фон бейджа в карточке события) -->

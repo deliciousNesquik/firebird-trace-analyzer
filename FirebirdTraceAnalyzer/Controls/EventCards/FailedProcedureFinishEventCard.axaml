@@ -262,6 +262,8 @@
                                 </StackPanel>
                             </Grid>
                         </Border>
+                        <events:PerfTableBlock PerformanceTable="{TemplateBinding PerformanceTable}" />
+
                         <!-- FOOTER: open event inspector -->
                         <Border>
                             <Button Classes="focused open-inspector"

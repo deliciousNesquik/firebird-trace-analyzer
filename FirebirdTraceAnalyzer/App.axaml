@@ -160,7 +160,8 @@
                 ReadCount="{Binding Performance.ReadCount}"
                 WriteCount="{Binding Performance.WriteCount}"
                 FetchCount="{Binding Performance.FetchCount}"
-                MarkCount="{Binding Performance.MarkCount}" />
+                MarkCount="{Binding Performance.MarkCount}"
+                PerformanceTable="{Binding PerformanceTable}" />
         </DataTemplate>
         
         <DataTemplate DataType="core:FailedStatementFinishEvent">
@@ -190,7 +191,8 @@
                 ReadCount="{Binding Performance.ReadCount}"
                 WriteCount="{Binding Performance.WriteCount}"
                 FetchCount="{Binding Performance.FetchCount}"
-                MarkCount="{Binding Performance.MarkCount}" />
+                MarkCount="{Binding Performance.MarkCount}"
+                PerformanceTable="{Binding PerformanceTable}" />
         </DataTemplate>
 
 
@@ -244,7 +246,8 @@
                 ReadCount="{Binding Performance.ReadCount}"
                 WriteCount="{Binding Performance.WriteCount}"
                 FetchCount="{Binding Performance.FetchCount}"
-                MarkCount="{Binding Performance.MarkCount}" />
+                MarkCount="{Binding Performance.MarkCount}"
+                PerformanceTable="{Binding PerformanceTable}" />
         </DataTemplate>
         
         <DataTemplate DataType="core:FailedProcedureFinishEvent">
@@ -273,7 +276,8 @@
                 ReadCount="{Binding Performance.ReadCount}"
                 WriteCount="{Binding Performance.WriteCount}"
                 FetchCount="{Binding Performance.FetchCount}"
-                MarkCount="{Binding Performance.MarkCount}" />
+                MarkCount="{Binding Performance.MarkCount}"
+                PerformanceTable="{Binding PerformanceTable}" />
         </DataTemplate>
 
         <DataTemplate DataType="core:TriggerStartEvent">
@@ -330,7 +334,8 @@
                 ReadCount="{Binding Performance.ReadCount}"
                 WriteCount="{Binding Performance.WriteCount}"
                 FetchCount="{Binding Performance.FetchCount}"
-                MarkCount="{Binding Performance.MarkCount}" />
+                MarkCount="{Binding Performance.MarkCount}"
+                PerformanceTable="{Binding PerformanceTable}" />
         </DataTemplate>
         
         <DataTemplate DataType="core:FailedTriggerFinishEvent">
@@ -361,7 +366,8 @@
                 ReadCount="{Binding Performance.ReadCount}"
                 WriteCount="{Binding Performance.WriteCount}"
                 FetchCount="{Binding Performance.FetchCount}"
-                MarkCount="{Binding Performance.MarkCount}" />
+                MarkCount="{Binding Performance.MarkCount}"
+                PerformanceTable="{Binding PerformanceTable}" />
         </DataTemplate>
         
         <DataTemplate DataType="core:ErrorEvent">
@@ -461,6 +467,7 @@
         <StyleInclude Source="avares://FirebirdTraceAnalyzer/Controls/EventCards/DetachDatabaseEventCard.axaml" />
         <StyleInclude Source="avares://FirebirdTraceAnalyzer/Controls/EventCards/StatementStartEventCard.axaml"/>
         <StyleInclude Source="avares://FirebirdTraceAnalyzer/Controls/EventCards/StatementRestartEventCard.axaml"/>
+        <StyleInclude Source="avares://FirebirdTraceAnalyzer/Controls/EventCards/PerfTableBlock.axaml"/>
         <StyleInclude Source="avares://FirebirdTraceAnalyzer/Controls/EventCards/StatementFinishEventCard.axaml"/>
         <StyleInclude Source="avares://FirebirdTraceAnalyzer/Controls/EventCards/FailedStatementFinishEventCard.axaml"/>
         <StyleInclude Source="avares://FirebirdTraceAnalyzer/Controls/EventCards/ProcedureStartEventCard.axaml"/>

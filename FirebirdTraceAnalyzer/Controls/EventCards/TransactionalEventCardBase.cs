@@ -6,9 +6,12 @@ namespace FirebirdTraceAnalyzer.Controls.EventCards;
 /// Базовый класс карточек событий, выполняемых в транзакции (statement/procedure/trigger). Держит
 /// общий блок свойств транзакции. Attach/Detach имеют подключение, но не транзакцию, поэтому
 /// наследуются от <see cref="ConnectedEventCardBase"/>. Значения по умолчанию сохранены прежними.
+/// Свойство табличной статистики — в <see cref="FinishEventCardBase"/>: оно есть только у
+/// finish-событий; start/restart карточкам оно не нужно.
 /// </summary>
 public abstract class TransactionalEventCardBase : ConnectedEventCardBase
 {
+
     public static readonly StyledProperty<long> TransactionIdProperty =
         AvaloniaProperty.Register<TransactionalEventCardBase, long>(nameof(TransactionId), 0);
 
