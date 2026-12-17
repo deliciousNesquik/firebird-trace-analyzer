@@ -297,19 +297,46 @@ public sealed class FilteringService : IFilteringService
             }
             case FilterType.NumericRange:
             {
-                // Границы приходят из TwoWay-биндинга TextBox → могут быть строкой. Приводим ОДИН раз
-                // к типу поля (MinValue/MaxValue хранят исходные значения нужного типа), как в DateTimeRange.
-                var targetType = (filter.MinValue ?? filter.MaxValue)?.GetType();
-                var min = CoerceComparable(filter.CurrentMinValue, targetType);
-                var max = CoerceComparable(filter.CurrentMaxValue, targetType);
-                return evt =>
+                // Границы приходят из TwoWay-биндинга TextBox → могут быть строкой; состояние
+                // дескриптора могло быть перезаписано значением другого типа. Коэрсим лениво
+                // к типу ПЕРВОГО ЗНАЧЕНИЯ (данные гомогенны по полю), а не к типу MinValue:
+                // несовпадение типов деградирует в «граница не задана», но не роняет конвейер
+                // (int.CompareTo(long) → "Object must be of type Int32", прод-лог 2026-12-17).
+                var rawMin = filter.CurrentMinValue;
+                var rawMax = filter.CurrentMaxValue;
+                IComparable? min = null;
+                IComparable? max = null;
+                var boundsReady = false;
+
+                void CoerceOnce(IComparable sample)
                 {
-                    if (_propertyAccessor.GetValue(evt, path) is not IComparable value)
+                    if (boundsReady) return;
+                    min = CoerceComparable(rawMin, sample.GetType());
+                    max = CoerceComparable(rawMax, sample.GetType());
+                    boundsReady = true;
+                }
+
+                if (!IsCollectionPath(path))
+                    return evt =>
+                    {
+                        if (_propertyAccessor.GetValue(evt, path) is not IComparable value)
+                            return false;
+                        CoerceOnce(value);
+                        if (min != null && value.CompareTo(min) < 0) return false;
+                        if (max != null && value.CompareTo(max) > 0) return false;
+                        return true;
+                    };
+                // Путь коллекции: «совпал любой элемент» — как в enum/string/text-ветках выше
+                // (GetValue вернул бы только первую строку таблицы).
+                return evt => _propertyAccessor.GetValues(evt, path).Any(raw =>
+                {
+                    if (raw is not IComparable value)
                         return false;
+                    CoerceOnce(value);
                     if (min != null && value.CompareTo(min) < 0) return false;
                     if (max != null && value.CompareTo(max) > 0) return false;
                     return true;
-                };
+                });
             }
             case FilterType.TextSearch:
             {
@@ -428,20 +455,25 @@ public sealed class FilteringService : IFilteringService
             case FilterType.NumericRange:
                 clone.UpdatePredicate(evt =>
                 {
-                    if (_propertyAccessor.GetValue(evt, clone.PropertyPath) is not IComparable value)
-                        return false;
+                    // Путь коллекции — «совпал любой элемент» (та же семантика, что у живого фильтра
+                    // и CompilePredicate); GetValue вернул бы только первую строку перф-таблицы.
+                    return _propertyAccessor.GetValues(evt, clone.PropertyPath).Any(raw =>
+                    {
+                        if (raw is not IComparable value)
+                            return false;
 
-                    // Границы могут быть строкой из TextBox — приводим к типу значения, чтобы CompareTo не бросал.
-                    var min = CoerceComparable(clone.CurrentMinValue, value.GetType());
-                    var max = CoerceComparable(clone.CurrentMaxValue, value.GetType());
+                        // Границы могут быть строкой из TextBox — приводим к типу значения, чтобы CompareTo не бросал.
+                        var min = CoerceComparable(clone.CurrentMinValue, value.GetType());
+                        var max = CoerceComparable(clone.CurrentMaxValue, value.GetType());
 
-                    if (min != null && value.CompareTo(min) < 0)
-                        return false;
+                        if (min != null && value.CompareTo(min) < 0)
+                            return false;
 
-                    if (max != null && value.CompareTo(max) > 0)
-                        return false;
+                        if (max != null && value.CompareTo(max) > 0)
+                            return false;
 
-                    return true;
+                        return true;
+                    });
                 });
                 break;
 
@@ -612,11 +644,16 @@ public sealed class FilteringService : IFilteringService
 
     private FilterDescriptor CreateNumericRangeFilter(string id, DiscoveredField field, List<EventBase> events)
     {
-        var values = events
-            .Select(evt => _propertyAccessor.GetValue(evt, field.PropertyPath))
-            .Where(v => v != null)
-            .Cast<IComparable>()
-            .ToList();
+        // Путь коллекции ("X[].Y") — значения ВСЕХ элементов: границы дескриптора и предикат
+        // работают по семантике «совпал любой элемент», как enum/string-фильтры. GetValue вернул
+        // бы только первую строку (min/max занижены, «Backout >= 1» не ловил бы вторую таблицу).
+        // Скалярный путь даёт 0/1 значение — поведение прежнее.
+        var isCollection = IsCollectionPath(field.PropertyPath);
+        var values = new List<IComparable>();
+        foreach (var evt in events)
+        foreach (var raw in EnumerateValues(evt, field.PropertyPath, isCollection))
+            if (raw is IComparable value)
+                values.Add(value);
 
         if (values.Count == 0)
             return null!;
@@ -641,21 +678,28 @@ public sealed class FilteringService : IFilteringService
 
         descriptor.UpdatePredicate(evt =>
         {
-            var value = _propertyAccessor.GetValue(evt, descriptor.PropertyPath) as IComparable;
-            if (value == null)
-                return false;
+            // Любой элемент в диапазоне → событие остаётся (для скалярного пути — то же самое,
+            // просто 0/1 значение). Элементы вне диапазона пропускаются, не отсекают событие:
+            // «у таблицы T1 Backout 0, у T2 5» при фильтре «>= 1» должно остаться.
+            foreach (var raw in EnumerateValues(evt, descriptor.PropertyPath, isCollection))
+            {
+                if (raw is not IComparable value)
+                    continue;
 
-            // Границы могут быть строкой из TextBox — приводим к типу значения, чтобы CompareTo не бросал.
-            var currentMin = CoerceComparable(descriptor.CurrentMinValue, value.GetType());
-            var currentMax = CoerceComparable(descriptor.CurrentMaxValue, value.GetType());
+                // Границы могут быть строкой из TextBox — приводим к типу значения, чтобы CompareTo не бросал.
+                var currentMin = CoerceComparable(descriptor.CurrentMinValue, value.GetType());
+                var currentMax = CoerceComparable(descriptor.CurrentMaxValue, value.GetType());
 
-            if (currentMin != null && value.CompareTo(currentMin) < 0)
-                return false;
+                if (currentMin != null && value.CompareTo(currentMin) < 0)
+                    continue;
 
-            if (currentMax != null && value.CompareTo(currentMax) > 0)
-                return false;
+                if (currentMax != null && value.CompareTo(currentMax) > 0)
+                    continue;
 
-            return true;
+                return true;
+            }
+
+            return false;
         });
 
         return descriptor;
