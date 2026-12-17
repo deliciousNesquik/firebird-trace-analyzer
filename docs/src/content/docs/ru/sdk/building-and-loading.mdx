@@ -117,10 +117,12 @@ dotnet build TemplatePlugin
 
 ## Траблшутинг
 
-Логи лежат рядом с папкой плагинов — `application.log` в
+Логи лежат рядом с папкой плагинов — **новейший** `application*.log` в
 `%AppData%\FirebirdTraceAnalyzer\logs` (Windows),
 `~/Library/Application Support/FirebirdTraceAnalyzer/logs` (macOS) или
-`~/.config/FirebirdTraceAnalyzer/logs` (Linux). Успешная загрузка оставляет
+`~/.config/FirebirdTraceAnalyzer/logs` (Linux). После границы суток или ротации по размеру NLog
+пишет в номерные файлы (`application_01.log`, `application_02.log`, …), и точный путь живого
+файла печатается в стартовом баннере. Успешная загрузка оставляет
 `Loaded sorts/filters from plugin: {Name} (v{Version})` и `Total custom … registered: N`.
 
 ### Плагин не появляется (приложение работает)

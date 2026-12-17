@@ -10,8 +10,8 @@ description: Где Firebird Trace Analyzer хранит логи, какие п
 
 | Файл | Что записывает |
 | --- | --- |
-| `application.log` | Всё, что делает приложение: открытие файлов, сортировки, отчёты, настройки, предупреждения и ошибки. |
-| `parser.log` | Диагностика разбора: построчные предупреждения с номерами строк и короткими общими сообщениями. |
+| `application*.log` | Всё, что делает приложение: открытие файлов, сортировки, отчёты, настройки, предупреждения и ошибки. **Живой** файл — самый свежий, см. ниже. |
+| `parser*.log` | Диагностика разбора: построчные предупреждения с номерами строк и короткими общими сообщениями. |
 | `internal.log` | Внутренняя диагностика самого NLog. Нужен редко — прикладывайте только если просят. |
 
 | ОС | Папка |
@@ -20,9 +20,12 @@ description: Где Firebird Trace Analyzer хранит логи, какие п
 | macOS | `~/Library/Application Support/FirebirdTraceAnalyzer/logs` |
 | Linux | `~/.config/FirebirdTraceAnalyzer/logs` |
 
-Архивы ротации (`*.log.gz`) лежат в той же папке — по одному на день, до 30 штук, каждый до 10 МБ
-до сжатия. Точные пути печатаются в шапке `application.log` при каждом запуске (версионный баннер)
-и меняются в настройках приложения.
+**Какой `application`-файл живой?** На границе суток или при достижении файлом потолка размера
+NLog переносит записи в номерные файлы (`application_01.log`, `application_02.log`, …) и пишет
+дальше в самый свежий. База `application.log` поэтому часто **устаревшая** — выдержки берите
+из **новейшего** `application*.log` в папке (его точный путь печатает стартовый баннер).
+Архивы ротации (`*.log.gz`) лежат там же; потолок размера, число хранимых архивов и сжатие
+настраиваются в приложении (**Настройки → Логи**).
 
 ## Что может вас идентифицировать
 
@@ -42,28 +45,32 @@ description: Где Firebird Trace Analyzer хранит логи, какие п
 ~50 строк вокруг неё. Полные файлы нужны редко.
 
 > **Совет:** если файл загрузился с пропущенными блоками, warning-тост предложит кнопку
-> **«Открыть лог»** — она откроет `application.log` в текстовом редакторе по умолчанию,
-> выдержку удобно брать оттуда.
+> **«Открыть лог»** — она открывает живой файл лога (новейший `application*.log`) в текстовом
+> редакторе по умолчанию, выдержку удобно брать оттуда.
 
 **Или обезличьте весь файл.** Однострочники ниже заменяют SSH-хосты, имена пользователей,
 IP-адреса и домашнюю папку на плейсхолдеры:
 
 ```bash
-# macOS / Linux
+# macOS / Linux — живой файл: новейший application*.log в папке
+cd ~/Library/Application\ Support/FirebirdTraceAnalyzer/logs
+LIVE=$(ls -t application*.log | head -1)
 sed -E \
   -e 's/Connecting to [^ ]+ as [^ ]+/Connecting to [HOST] as [USER]/g' \
   -e "s|$HOME|[HOME]|g" \
   -e 's/[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}/[IP]/g' \
-  application.log > application.sanitized.log
+  "$LIVE" > application.sanitized.log
 ```
 
 ```powershell
-# Windows PowerShell
-(Get-Content "$env:APPDATA\FirebirdTraceAnalyzer\logs\application.log") `
+# Windows PowerShell — живой файл: новейший application*.log в папке
+$logs = "$env:APPDATA\FirebirdTraceAnalyzer\logs"
+$live = (Get-ChildItem "$logs\application*.log" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+(Get-Content $live) `
   -replace 'Connecting to \S+ as \S+', 'Connecting to [HOST] as [USER]' `
   -replace [regex]::Escape($env:USERPROFILE), '[HOME]' `
   -replace '\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}', '[IP]' |
-  Set-Content application.sanitized.log
+  Set-Content "$logs\application.sanitized.log"
 ```
 
 ## Пример
@@ -84,6 +91,6 @@ sed -E \
 
 ## Что прикладывать
 
-1. Обезличенную выдержку `application.log` вокруг проблемы.
-2. `parser.log`, если проблема в разборе (потерянные или пропущенные события).
+1. Обезличенную выдержку **живого** лога (новейший `application*.log`) вокруг проблемы.
+2. `parser.log` (тоже новейший `parser*.log`), если проблема в разборе (потерянные или пропущенные события).
 3. Версию приложения (в стартовом баннере и в **Настройках**).

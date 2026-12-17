@@ -119,10 +119,12 @@ To update a plugin: **replace** its DLL (keeping the descriptor ids), then resta
 
 ## Troubleshooting
 
-Logs live next to the plugins folder — `application.log` under
+Logs live next to the plugins folder — the **newest** `application*.log` under
 `%AppData%\FirebirdTraceAnalyzer\logs` (Windows),
 `~/Library/Application Support/FirebirdTraceAnalyzer/logs` (macOS), or
-`~/.config/FirebirdTraceAnalyzer/logs` (Linux). A successful load leaves
+`~/.config/FirebirdTraceAnalyzer/logs` (Linux). After a day boundary or a size roll NLog writes
+to numbered files (`application_01.log`, `application_02.log`, …) and the exact live path is
+printed in the startup banner. A successful load leaves
 `Loaded sorts/filters from plugin: {Name} (v{Version})` and `Total custom … registered: N`.
 
 ### The plugin does not appear (app still runs)
