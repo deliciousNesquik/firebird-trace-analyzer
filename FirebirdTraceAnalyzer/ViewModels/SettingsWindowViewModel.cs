@@ -309,10 +309,12 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
         folder => ParserLogPath = Path.Combine(folder, "parser.log"));
 
     [RelayCommand]
-    private Task OpenAppLogFolderAsync() => RevealFileAsync(LogConfiguration.ResolveAppLogFile(AppLogPath));
+    private Task OpenAppLogFolderAsync() => RevealFileAsync(
+        LogConfiguration.ResolveActiveLogFile(LogConfiguration.ResolveAppLogFile(AppLogPath)));
 
     [RelayCommand]
-    private Task OpenParserLogFolderAsync() => RevealFileAsync(LogConfiguration.ResolveParserLogFile(ParserLogPath));
+    private Task OpenParserLogFolderAsync() => RevealFileAsync(
+        LogConfiguration.ResolveActiveLogFile(LogConfiguration.ResolveParserLogFile(ParserLogPath)));
 
     [RelayCommand]
     private void ClearAppLogs()

@@ -8,6 +8,8 @@ namespace FirebirdTraceAnalyzer.Tests;
 /// </summary>
 public sealed class CrashReportStoreTests
 {
+    private static string FakeLog => Path.Combine(Path.GetTempPath(), "fta-crash-tests", "app.log");
+
     private static Exception SampleException(string message) => new InvalidOperationException(message);
 
     private static string TempDir()
@@ -39,7 +41,7 @@ public sealed class CrashReportStoreTests
     {
         var store = new CrashReportStore(TempDir());
 
-        Assert.True(store.Write(SampleException("line1\r\nline2\nline3")));
+        Assert.True(store.Write(SampleException("line1\r\nline2\nline3"), FakeLog));
 
         var report = store.TryGetLatest();
         Assert.NotNull(report);
@@ -54,7 +56,7 @@ public sealed class CrashReportStoreTests
 
         for (var i = 1; i <= 7; i++)
         {
-            Assert.True(store.Write(SampleException($"crash-{i}")));
+            Assert.True(store.Write(SampleException($"crash-{i}"), FakeLog));
             Thread.Sleep(2); // разные имена: тест проверяет выживание новейшего
         }
 
@@ -75,7 +77,7 @@ public sealed class CrashReportStoreTests
         var dir = TempDir();
         var store = new CrashReportStore(dir);
 
-        Assert.True(store.Write(SampleException("valid report")));
+        Assert.True(store.Write(SampleException("valid report"), FakeLog));
         File.WriteAllText(Path.Combine(dir, "crash-20991231-235959999-zzzz.txt"), "garbage, not a report");
 
         var report = store.TryGetLatest();
@@ -90,7 +92,7 @@ public sealed class CrashReportStoreTests
         File.WriteAllText(blocker, "a file, not a directory");
         var store = new CrashReportStore(Path.Combine(blocker, "sub"));
 
-        Assert.False(store.Write(SampleException("never lands")));
+        Assert.False(store.Write(SampleException("never lands"), FakeLog));
         Assert.Null(store.TryGetLatest());
     }
 
@@ -99,7 +101,7 @@ public sealed class CrashReportStoreTests
     {
         var store = new CrashReportStore(TempDir());
         for (var i = 0; i < 3; i++)
-            Assert.True(store.Write(SampleException($"crash-{i}")));
+            Assert.True(store.Write(SampleException($"crash-{i}"), FakeLog));
 
         Assert.Equal(3, store.DeleteAll());
         Assert.Null(store.TryGetLatest());

@@ -48,16 +48,96 @@ public static class LogConfiguration
         Expand(string.IsNullOrWhiteSpace(configured) ? DefaultParserLogFile : configured);
 
     /// <summary>
-    /// Текущий эффективный путь app-лога: значение из GDC (прописано <see cref="Apply"/>),
-    /// а до первого Apply — значение по умолчанию. Для «открыть лог» из UI.
+    /// Текущий фактический путь app-лога. NLog 6 при дневной ротации переносит записи
+    /// в номерные файлы (application_NN.log), и сконфигурированный путь со временем устаревает —
+    /// поэтому возвращается самый свежий по времени записи файл application*.log в папке лога.
+    /// Файлов ещё нет (первый запуск) — возвращается сконфигурированный путь.
     /// </summary>
-    public static string CurrentAppLogFile
+    public static string CurrentAppLogFile => ResolveActiveLogFile(GdcAppLogFile());
+
+    /// <summary>Текущий фактический путь к логу парсера — симметрично <see cref="CurrentAppLogFile"/>.</summary>
+    public static string CurrentParserLogFile => ResolveActiveLogFile(GdcParserLogFile());
+
+    private static string GdcAppLogFile()
     {
-        get
+        var fromGdc = GlobalDiagnosticsContext.Get(AppLogGdcKey);
+        return string.IsNullOrWhiteSpace(fromGdc) ? DefaultAppLogFile : fromGdc;
+    }
+
+    private static string GdcParserLogFile()
+    {
+        var fromGdc = GlobalDiagnosticsContext.Get(ParserLogGdcKey);
+        return string.IsNullOrWhiteSpace(fromGdc) ? DefaultParserLogFile : fromGdc;
+    }
+
+    /// <summary>
+    /// Активный файл лога: самый свежий по времени записи из base*.log в той же папке.
+    /// Кандидаты строго ограничены: сам базовый файл или файлы с номерным суффиксом
+    /// base_NN.log — их создаёт ротация NLog 6. Соседи с другими суффиксами (например,
+    /// application.sanitized.log из гайда по багрепортам) и .gz-архивы кандидатами не являются.
+    /// Равные времена записи — детерминированный tiebreak: старший номер (живой файл).
+    /// Сбой любой файловой операции — отдаём сконфигурированный путь как есть: хуже не станет.
+    /// </summary>
+    public static string ResolveActiveLogFile(string configuredPath)
+    {
+        try
         {
-            var fromGdc = GlobalDiagnosticsContext.Get(AppLogGdcKey);
-            return string.IsNullOrWhiteSpace(fromGdc) ? DefaultAppLogFile : fromGdc;
+            var directory = Path.GetDirectoryName(configuredPath);
+            if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+                return configuredPath;
+
+            var baseName = Path.GetFileNameWithoutExtension(configuredPath);
+            var extension = Path.GetExtension(configuredPath);
+            string? newest = null;
+            var newestWriteUtc = DateTime.MinValue;
+
+            foreach (var file in Directory.EnumerateFiles(directory, baseName + "*" + extension))
+            {
+                if (!IsBaseOrSequenceFile(Path.GetFileName(file), baseName, extension))
+                    continue;
+
+                var writeUtc = File.GetLastWriteTimeUtc(file);
+                if (writeUtc > newestWriteUtc
+                    || (writeUtc == newestWriteUtc && newest != null && string.CompareOrdinal(file, newest) > 0))
+                {
+                    newestWriteUtc = writeUtc;
+                    newest = file;
+                }
+            }
+
+            return newest ?? configuredPath;
         }
+        catch (Exception ex)
+        {
+            Logger.Warn(ex, "Failed to resolve active log file for {Path}", configuredPath);
+            return configuredPath;
+        }
+    }
+
+    /// <summary>
+    /// Кандидат ли это на активный файл: строго базовое имя или base_NN.ext с цифровым
+    /// суффиксом (схема ротации NLog 6). Отсекает application.sanitized.log, my_parser.log
+    /// и прочих одноимённых соседей, которые не являются логами данного таргета.
+    /// </summary>
+    private static bool IsBaseOrSequenceFile(string fileName, string baseName, string extension)
+    {
+        if (fileName.Equals(baseName + extension, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var prefix = baseName + "_";
+        if (!fileName.StartsWith(prefix, StringComparison.Ordinal)
+            || !fileName.EndsWith(extension, StringComparison.Ordinal))
+            return false;
+
+        var suffix = fileName.AsSpan(prefix.Length, fileName.Length - prefix.Length - extension.Length);
+        if (suffix.IsEmpty)
+            return false;
+
+        foreach (var c in suffix)
+            if (!char.IsAsciiDigit(c) && c != '_')
+                return false;
+
+        return true;
     }
 
     /// <summary>
@@ -161,9 +241,13 @@ public static class LogConfiguration
 
     /// <summary>
     /// Сжимает откачанные архивы логов в .gz (NLog 6 не сжимает на ротации — см. инвариант 4
-    /// в nlog.config). Активный файл и уже сжатые архивы не трогаются; сбой на одном файле не
-    /// останавливает обход. Вызывается при старте и раз в час — архивы, откачанные посреди
-    /// долгой сессии, сожмутся при следующем проходе.
+    /// в nlog.config). Активный файл резолвится через <see cref="ResolveActiveLogFile"/> — после
+    /// дневной ротации это номерной файл, а не база, и именно его трогать нельзя. Кандидаты
+    /// строго ограничены именами base/base_NN (файлы-соседи с другими суффиксами, например
+    /// application.sanitized.log из гайда по багрепортам, не сжимаются и не удаляются).
+    /// Уже сжатые .gz пропускаются; сбой на одном файле не останавливает обход. Вызывается
+    /// при старте и раз в час — архивы, откачанные посреди долгой сессии, сожмутся при
+    /// следующем проходе.
     /// </summary>
     /// <returns>Число сжатых файлов.</returns>
     public static int CompressRolledArchives(string logFile)
@@ -174,11 +258,15 @@ public static class LogConfiguration
             return 0;
 
         var baseName = Path.GetFileNameWithoutExtension(path);
-        var active = Path.GetFileName(path);
+        var extension = Path.GetExtension(path);
+        var active = Path.GetFileName(ResolveActiveLogFile(path));
         var compressed = 0;
 
-        foreach (var file in Directory.EnumerateFiles(directory, baseName + "*.log"))
+        foreach (var file in Directory.EnumerateFiles(directory, baseName + "*" + extension))
         {
+            if (!IsBaseOrSequenceFile(Path.GetFileName(file), baseName, extension))
+                continue;
+
             if (Path.GetFileName(file) == active || file.EndsWith(".gz", StringComparison.OrdinalIgnoreCase))
                 continue;
 
