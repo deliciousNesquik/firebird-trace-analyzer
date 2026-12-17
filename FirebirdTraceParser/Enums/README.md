@@ -38,11 +38,24 @@
 | `string` | `StringMultiSelect` |
 | `DateTime` | `DateTimeRange` |
 | `bool` | `Boolean` |
-| числовой (`int`/`long`/`decimal`/`double`/`float`/`short`/`byte`) | `NumericRange` |
+| числовой (`int`/`long`/`decimal`/`double`/`float`/`short`/`byte` и `uint`/`ulong`/`ushort`/`sbyte`) | `NumericRange` |
 | прочее | `TextSearch` |
 
 Поэтому `TextSearch` для SQL ставят **явно**: `Sql` — это `string`, и в `Auto` он ушёл бы в
 `StringMultiSelect` (галочки по сотням тысяч уникальных SQL бесполезны).
+
+**Когда Auto не подходит — ставьте явный тип.** Резолв детерминирован по CLR-типу, кардинальность
+значений не учитывается намеренно: иначе тип контрола «прыгал» бы от файла к файлу (счётчик в
+минутном трейсе {0, 1, 2} стал бы мультиселектом, в часовом — диапазоном), а кэш фильтров
+ключуется набором типов событий, а не данными.
+
+- статусные int-коды → явный `EnumMultiSelect` (как `ErrorLines.ErrorCode`);
+- идентификаторы/порты/PID (`TraceId`, `Attachment.Port`, `Attachment.ProcessId`) → явный
+  `StringMultiSelect` — числовой диапазон для них бессмысленен;
+- длинные тексты (SQL, сообщения) → явный `TextSearch` (примечание выше).
+
+Range-фильтр (`NumericRange`/`DateTimeRange`) строится, только если в видимом наборе есть хотя бы
+одно non-null значение nullable-поля — при полностью пустом наборе дескриптора не будет.
 
 ---
 

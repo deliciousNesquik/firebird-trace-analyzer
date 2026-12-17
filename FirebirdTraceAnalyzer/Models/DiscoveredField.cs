@@ -27,7 +27,12 @@ public sealed record DiscoveredField
     /// <summary>Whether the field can be used for filtering.</summary>
     public bool IsFilterable { get; init; }
 
-    /// <summary>Preferred filter control type, when specified by the field attribute.</summary>
+    /// <summary>
+    /// Предпочтительный тип контрола фильтра — КАК НАПИСАНО В АТРИБУТЕ (сырое значение, может быть
+    /// FilterType.Auto и не резолвится здесь). Действующий тип контрола смотреть на
+    /// FilterDescriptor.FilterType — он всегда конкретный (Auto резолвится в
+    /// FilteringService.CreateFieldFilter).
+    /// </summary>
     public FilterType? FilterType { get; init; }
 
     /// <summary>Optional format string used when rendering the value.</summary>

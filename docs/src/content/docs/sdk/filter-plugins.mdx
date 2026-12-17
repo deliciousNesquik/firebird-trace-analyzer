@@ -90,7 +90,7 @@ Namespace: `FirebirdTraceParser.Enums`. The value selects the editor the UI rend
 
 | Value               | Editor shown |
 | ------------------- | ------------ |
-| `Auto`              | Inferred from the property type. Prefer a concrete type instead. |
+| `Auto`              | Not inferred for plugin-created descriptors — always pass a concrete type. (Inference by property type applies only to fields discovered via `[FilterableField]`.) |
 | `Boolean`           | A simple on/off toggle. |
 | `EnumMultiSelect`   | A checkbox list of enum values. |
 | `StringMultiSelect` | A searchable checkbox list of strings. |

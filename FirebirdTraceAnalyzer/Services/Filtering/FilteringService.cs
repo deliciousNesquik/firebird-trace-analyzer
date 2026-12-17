@@ -473,7 +473,13 @@ public sealed class FilteringService : IFilteringService
     {
         var filterId = _propertyAccessor.ToFilterId(field.PropertyPath);
 
-        var filterType = field.FilterType ?? DetermineFilterType(field.PropertyType);
+        // Auto (явный или дефолт атрибута) — «автоматическое определение по типу свойства»:
+        // резолвим по CLR-типу (карта в Enums/README.md §2), а не проваливаемся в _ => null,
+        // из-за чего поле молча исчезало из секции фильтров. null (нет атрибута) сюда не доходит —
+        // ветка оставлена как страховка.
+        var filterType = field.FilterType is null or FilterType.Auto
+            ? DetermineFilterType(field.PropertyType)
+            : field.FilterType.Value;
 
         return filterType switch
         {
@@ -490,6 +496,8 @@ public sealed class FilteringService : IFilteringService
         };
     }
 
+    // Карта резолва Auto — Enums/README.md §2 в парсере; расширять в паре с таблицей
+    // и тестами FilterTypeAutoResolutionTests.
     private FilterType DetermineFilterType(Type propertyType)
     {
         var underlyingType = Nullable.GetUnderlyingType(propertyType) ?? propertyType;
@@ -517,7 +525,12 @@ public sealed class FilteringService : IFilteringService
         return type == typeof(int) || type == typeof(long) ||
                type == typeof(decimal) || type == typeof(double) ||
                type == typeof(float) || type == typeof(short) ||
-               type == typeof(byte);
+               type == typeof(byte) ||
+               // Беззнаковые тоже числа: без этой строки uint/ulong/ushort/sbyte падают в
+               // фолбэк TextSearch и «12» матчится подстрокой в 112 (CoerceComparable
+               // понимает их через IConvertible, поэтому range работает).
+               type == typeof(uint) || type == typeof(ulong) ||
+               type == typeof(ushort) || type == typeof(sbyte);
     }
 
     #region Create Filters
