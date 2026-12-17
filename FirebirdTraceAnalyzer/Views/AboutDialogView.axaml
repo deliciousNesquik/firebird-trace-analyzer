@@ -34,8 +34,11 @@
 
                 <!-- Версия и коммит: метки справа. Версия — ссылка на релизы (релиз → тег vX.Y.Z,
                      dev-сборка → список релизов). Коммит — ссылка только если он есть на GitHub
-                     (проверяется асинхронно через GitHub API при открытии), локальный — обычный текст. -->
-                <Grid ColumnDefinitions="90,12,Auto" RowDefinitions="26,26" HorizontalAlignment="Center" Margin="0,0,0,4">
+                     (проверяется асинхронно через GitHub API при открытии), локальный — обычный текст.
+                     Колонка метки Auto, а не фиксированная: ширина самой широкой метки, без мёртвого
+                     поля слева — пара «метка + значение» центрируется как единый блок, значения
+                     обеих строк остаются на одной вертикали (метки выровнены вправо). -->
+                <Grid ColumnDefinitions="Auto,12,Auto" RowDefinitions="26,26" HorizontalAlignment="Center" Margin="0,0,0,4">
                     <TextBlock Grid.Row="0" Grid.Column="0"
                                Text="{loc:Tr About.Version}"
                                FontSize="13" VerticalAlignment="Center" TextAlignment="Right"
