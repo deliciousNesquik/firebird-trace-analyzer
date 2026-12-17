@@ -100,7 +100,9 @@ internal sealed class Program
         try
         {
             // Стартовый баннер — первая строка багрепорта: версия, платформа и где лежат логи.
-            // Версия приходит из MinVer (по git-тегу), пути — уже разрешённые ApplyFromSettingsFile.
+            // Версия приходит из MinVer (по git-тегу). Путь — АКТИВНЫЙ файл (самый свежий
+            // application*.log): после дневной ротации NLog пишет в номерной файл, и
+            // сконфигурированная база устаревает — печатать её в багрепорт вредно.
             var informationalVersion = Assembly.GetEntryAssembly()?
                 .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?";
 
@@ -109,8 +111,8 @@ internal sealed class Program
                 informationalVersion,
                 RuntimeInformation.OSDescription,
                 RuntimeInformation.ProcessArchitecture,
-                GlobalDiagnosticsContext.Get(LogConfiguration.AppLogGdcKey),
-                GlobalDiagnosticsContext.Get(LogConfiguration.ParserLogGdcKey));
+                LogConfiguration.CurrentAppLogFile,
+                LogConfiguration.CurrentParserLogFile);
 
             logger.Info("Initializing the application");
 
