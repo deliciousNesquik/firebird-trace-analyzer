@@ -33,11 +33,18 @@ public partial class App : Application
         // Применяем пользовательские пути логов (если заданы) — File-таргеты подхватят на следующей записи
         LogConfiguration.Apply(settings.App.AppLogPath, settings.App.ParserLogPath);
 
-        // Сжатие откачанных архивов логов: сразу при старте и раз в час (архивы откачиваются
+        // Сжатие и подрезка архивов логов: сразу при старте и раз в час (архивы откачиваются
         // и посреди долгой сессии). NLog 6 на ротации не сжимает — см. инвариант 4 в nlog.config.
-        LogConfiguration.CompressArchives(settings.App.AppLogPath, settings.App.ParserLogPath);
+        // Лимиты читаются из настроек на каждом тике — изменение в окне настроек действует сразу.
+        LogConfiguration.CompressArchives(settings.App.AppLogPath, settings.App.ParserLogPath,
+            settings.App.LogMaxArchives, settings.App.LogCompressArchives);
         var logArchiveTimer = new DispatcherTimer(TimeSpan.FromHours(1), DispatcherPriority.Background,
-            (_, _) => LogConfiguration.CompressArchives(settings.App.AppLogPath, settings.App.ParserLogPath));
+            (_, _) =>
+            {
+                var current = App.Services!.GetRequiredService<ISettingsService>().App;
+                LogConfiguration.CompressArchives(current.AppLogPath, current.ParserLogPath,
+                    current.LogMaxArchives, current.LogCompressArchives);
+            });
         logArchiveTimer.Start();
 
         // Однократная диагностика: предупредить в лог, если [FilterableField]/[SortableField] повешены

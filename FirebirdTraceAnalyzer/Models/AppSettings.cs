@@ -37,6 +37,17 @@ public enum StorageMode
 /// <summary>
 /// Core application settings.
 /// </summary>
+/// <summary>Уровень логирования приложения (настройка; парсерный лог всегда Debug —
+/// канал диагностики парсинга). Debug = 0: в старых settings.json ключ отсутствует,
+/// десериализация даёт 0 — это и есть дефолт.</summary>
+public enum AppLogLevel
+{
+    Debug = 0,
+    Info,
+    Warn,
+    Trace
+}
+
 public class AppSettings
 {
     /// <summary>Whether classic (non-regex) search is used.</summary>
@@ -72,6 +83,20 @@ public class AppSettings
     /// Path to the parser log file. Empty means the default path (logs/parser.log).
     /// </summary>
     public string ParserLogPath { get; set; } = string.Empty;
+
+    /// <summary>Максимальный размер одного лог-файла до ротации, МБ (общий для app- и парсерного лога).</summary>
+    public int LogMaxFileSizeMb { get; set; } = 10;
+
+    /// <summary>Потолок СУММАРНОГО числа архивов (.log + .gz) на один лог; подрезку старейших
+    /// делает проход сжатия (LogConfiguration.PruneArchives), сам NLog параллельно держит
+    /// свои .log-архивы в том же пределе.</summary>
+    public int LogMaxArchives { get; set; } = 30;
+
+    /// <summary>Сжимать откачанные архивы в .gz (проход при старте и раз в час).</summary>
+    public bool LogCompressArchives { get; set; } = true;
+
+    /// <summary>Уровень логирования приложения (парсерный лог всегда Debug — канал диагностики).</summary>
+    public AppLogLevel LogAppLevel { get; set; } = AppLogLevel.Debug;
 
     /// <summary>Disk storage mode for events. Defaults to session mode (crash recovery).</summary>
     public StorageMode StorageMode { get; set; } = StorageMode.Session;

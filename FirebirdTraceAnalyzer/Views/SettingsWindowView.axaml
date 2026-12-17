@@ -41,6 +41,26 @@
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="Margin" Value="0,4,0,10" />
         </Style>
+        <!-- Кнопки спиннера NumericUpDown: квадрат 34×34 по центру, а не полновысотный
+             прямоугольник. MinWidth=34 задан ЛОКАЛЬНО в шаблоне ButtonSpinner — ширину
+             стилем не перекрыть, поэтому квадрат строим высотой. Бэкграунд кнопки и
+             спиннера совпадает, зазоры сверху/снизу бесшовны. Скоуп — класс logLimit
+             (только лимиты логов; NumericUpDown дизайнера отчётов не трогаем).
+             Само поле — тоже высотой 34: иначе кнопка 34×34 плавает в высоком поле. -->
+        <Style Selector="NumericUpDown.logLimit">
+            <Setter Property="Height" Value="34" />
+        </Style>
+        <Style Selector="NumericUpDown.logLimit /template/ TextBox#PART_TextBox">
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+        <Style Selector="NumericUpDown.logLimit /template/ ButtonSpinner#PART_Spinner /template/ RepeatButton#PART_IncreaseButton">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="NumericUpDown.logLimit /template/ ButtonSpinner#PART_Spinner /template/ RepeatButton#PART_DecreaseButton">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
     </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,*,Auto" Background="{DynamicResource AppBackgroundBrush}">
@@ -329,14 +349,17 @@
                 <!-- Logs -->
                 <TextBlock Classes="sectionHeader" Text="{loc:Tr Settings.Section.Logs}" />
 
-                <!-- Предупреждение: смена путей логов требует перезапуска -->
+                <!-- Подсказка: пути и лимиты логов применяются сразу после сохранения.
+                     Раньше требовался перезапуск — теперь NLog переконфигурируется на лету
+                     (LogConfiguration.Apply / ApplyLogLimits). Визуально прежняя Warning-обвязка:
+                     отдельных Info-кистей в темах нет. -->
                 <Border Background="{DynamicResource WarningSurfaceBrush}"
                         BorderBrush="{DynamicResource WarningBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="4"
                         Padding="12"
                         Margin="0,0,0,12">
-                    <TextBlock Text="{loc:Tr Settings.Logs.RestartWarning}"
+                    <TextBlock Text="{loc:Tr Settings.Logs.ApplyHint}"
                                TextWrapping="Wrap"
                                FontSize="11"
                                Foreground="{DynamicResource WarningTextBrush}" />
@@ -364,7 +387,7 @@
                 </StackPanel>
 
                 <!-- Parser log -->
-                <StackPanel Spacing="6">
+                <StackPanel Spacing="6" Margin="0,0,0,12">
                     <TextBlock Text="{loc:Tr Settings.ParserLogFile}"
                                FontSize="12"
                                Foreground="{DynamicResource TextPrimaryBrush}" />
@@ -384,6 +407,80 @@
                         </Button>
                     </Grid>
                 </StackPanel>
+
+                <!-- Лимиты логов: подгруппа после путей (отделена разделителем + подзаголовком,
+                     иначе пути и лимиты сливаются в один блок). Общий для app- и парсерного
+                     лога (решение владельца). Применяются сразу после сохранения —
+                     LogConfiguration.ApplyLogLimits. Оформление — в стиле settingRow остальных
+                     секций: title+desc слева, контрол справа; булев — сегментные ToggleButton'ы,
+                     как UpdateCheck. -->
+                <Separator Margin="0,6,0,12" />
+                <TextBlock Text="{loc:Tr Settings.Logs.LimitsHeader}"
+                           FontSize="12"
+                           FontWeight="Medium"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           Margin="0,0,0,12" />
+
+                <Grid Classes="settingRow" ColumnDefinitions="*,280">
+                    <StackPanel Classes="label">
+                        <TextBlock Classes="title" Text="{loc:Tr Settings.Logs.MaxFileSize}" />
+                        <TextBlock Classes="desc"
+                                   Text="{loc:Tr Settings.Logs.MaxFileSize.Desc}" />
+                    </StackPanel>
+                    <NumericUpDown Grid.Column="1" Classes="logLimit"
+                                   Value="{Binding LogMaxFileSizeMb}"
+                                   Minimum="1" Maximum="1024" Increment="1"
+                                   FormatString="0"
+                                   HorizontalAlignment="Stretch" />
+                </Grid>
+
+                <Grid Classes="settingRow" ColumnDefinitions="*,280">
+                    <StackPanel Classes="label">
+                        <TextBlock Classes="title" Text="{loc:Tr Settings.Logs.MaxArchives}" />
+                        <TextBlock Classes="desc"
+                                   Text="{loc:Tr Settings.Logs.MaxArchives.Desc}" />
+                    </StackPanel>
+                    <NumericUpDown Grid.Column="1" Classes="logLimit"
+                                   Value="{Binding LogMaxArchives}"
+                                   Minimum="1" Maximum="1000" Increment="1"
+                                   FormatString="0"
+                                   HorizontalAlignment="Stretch" />
+                </Grid>
+
+                <Grid Classes="settingRow" ColumnDefinitions="*,280">
+                    <StackPanel Classes="label">
+                        <TextBlock Classes="title" Text="{loc:Tr Settings.Logs.Level}" />
+                        <TextBlock Classes="desc"
+                                   Text="{loc:Tr Settings.Logs.Level.Desc}" />
+                    </StackPanel>
+                    <ComboBox Grid.Column="1"
+                              ItemsSource="{Binding AvailableLogLevels}"
+                              SelectedItem="{Binding SelectedLogLevel}"
+                              HorizontalAlignment="Stretch" />
+                </Grid>
+
+                <Grid Classes="settingRow" ColumnDefinitions="*,280">
+                    <StackPanel Classes="label">
+                        <TextBlock Classes="title" Text="{loc:Tr Settings.Logs.Compress}" />
+                        <TextBlock Classes="desc"
+                                   Text="{loc:Tr Settings.Logs.Compress.Desc}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center">
+                        <ToggleButton Content="{loc:Tr Common.Enabled}"
+                                      MinWidth="84"
+                                      CornerRadius="4,0,0,4"
+                                      HorizontalContentAlignment="Center"
+                                      IsChecked="{Binding LogCompressArchives}"/>
+                        <ToggleButton Content="{loc:Tr Common.Disabled}"
+                                      MinWidth="84"
+                                      CornerRadius="0,4,4,0"
+                                      HorizontalContentAlignment="Center"
+                                      IsChecked="{Binding !LogCompressArchives}"/>
+                    </StackPanel>
+                </Grid>
 
                 <Separator Margin="0,6,0,16" />
 

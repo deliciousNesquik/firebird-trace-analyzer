@@ -111,7 +111,6 @@
   "Settings.Storage.Folder": "Папка хранилища",
   "Settings.Storage.Folder.Desc": "Папка файла хранилища событий (events.db). Пусто = папка приложения по умолчанию.",
   "Settings.Section.Logs": "Логи",
-  "Settings.Logs.RestartWarning": "Смена путей файлов логов полностью вступает в силу только после перезапуска приложения (лог парсера инициализируется при старте).",
   "Settings.AppLogFile": "Файл лога приложения",
   "Settings.Placeholder.AppLog": "По умолчанию (logs/application.log)",
   "Settings.ParserLogFile": "Файл лога парсера",
@@ -843,5 +842,15 @@
   "Crash.Notice.Exception": "Исключение",
   "Crash.Notice.OpenLog": "Открыть лог",
   "Crash.Notice.OpenFolder": "Открыть папку логов",
-  "Crash.Notice.Dismiss": "Понятно"
+  "Crash.Notice.Dismiss": "Понятно",
+  "Settings.Logs.ApplyHint": "Пути и лимиты применяются сразу после сохранения — без перезапуска. Уровень лога парсера остаётся Debug — это канал диагностики парсинга.",
+  "Settings.Logs.MaxFileSize": "Максимальный размер файла лога (МБ)",
+  "Settings.Logs.MaxArchives": "Макс. число хранимых архивов",
+  "Settings.Logs.Level": "Уровень лога приложения",
+  "Settings.Logs.Compress": "Сжимать откачанные архивы",
+  "Settings.Logs.MaxFileSize.Desc": "Ротация файла лога при превышении размера (1–1024 МБ). Общий для обоих логов.",
+  "Settings.Logs.MaxArchives.Desc": "Суммарное число хранимых архивов (.log + .gz) на лог; старейшие подрезаются (1–1000).",
+  "Settings.Logs.Level.Desc": "Минимальный уровень записей в лог приложения. Лог парсера всегда Debug — канал его диагностики.",
+  "Settings.Logs.Compress.Desc": "gzip старых архивов при старте и раз в час. Выключено — архивы остаются обычными .log-файлами.",
+  "Settings.Logs.LimitsHeader": "Лимиты ротации и хранения"
 }

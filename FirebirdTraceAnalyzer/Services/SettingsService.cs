@@ -223,6 +223,10 @@ public sealed class SettingsService : ISettingsService
         target.ReportsPath = source.ReportsPath;
         target.AppLogPath = source.AppLogPath;
         target.ParserLogPath = source.ParserLogPath;
+        target.LogMaxFileSizeMb = source.LogMaxFileSizeMb;
+        target.LogMaxArchives = source.LogMaxArchives;
+        target.LogCompressArchives = source.LogCompressArchives;
+        target.LogAppLevel = source.LogAppLevel;
         target.StorageMode = source.StorageMode;
         target.StoragePath = source.StoragePath;
         target.StatisticsMode = source.StatisticsMode;

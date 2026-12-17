@@ -14,6 +14,8 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <!-- Члены internal (LogConfiguration.ApplyLimitsTo и др.) видны тестам: пиним контракты -->
+        <InternalsVisibleTo Include="FirebirdTraceAnalyzer.Tests" />
         <AvaloniaResource Include="Assets\**" />
     </ItemGroup>
 

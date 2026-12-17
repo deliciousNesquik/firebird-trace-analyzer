@@ -4,6 +4,8 @@ using System.Text.Json.Serialization;
 using FirebirdTraceAnalyzer.Models;
 using NLog;
 using NLog.Common;
+using NLog.Config;
+using NLog.Targets;
 
 namespace FirebirdTraceAnalyzer.Services;
 
@@ -141,14 +143,30 @@ public static class LogConfiguration
     }
 
     /// <summary>
+    /// Файл таргета или его сжатый архив: base.ext / base_NN.ext / те же + .gz. Широкая маска
+    /// baseName* нужна, чтобы видеть .gz (маска baseName*.log их не матчит — имя кончается
+    /// «.log.gz», из-за чего подрезка архивов их не увидела бы); чужие суффиксы отсекает
+    /// <see cref="IsBaseOrSequenceFile"/> по имени без хвоста .gz.
+    /// </summary>
+    private static bool IsTargetFileOrGzArchive(string fileName, string baseName, string extension)
+    {
+        var isGz = fileName.EndsWith(".gz", StringComparison.OrdinalIgnoreCase);
+        var core = isGz ? fileName[..^3] : fileName;
+        return IsBaseOrSequenceFile(core, baseName, extension);
+    }
+
+    /// <summary>
     /// Прописывает пути логов в NLog. Вызывать до начала логирования (со значениями по умолчанию),
     /// и повторно после загрузки настроек (с пользовательскими путями) — File-таргеты подхватят
-    /// новый путь на следующей записи.
+    /// новый путь на следующей записи. Попутно применяет лимиты логов, отложенные
+    /// <see cref="ApplyFromSettingsFile"/> (см. <see cref="ApplyPendingStartupLimits"/>).
     /// </summary>
     public static void Apply(string? appLogPath, string? parserLogPath)
     {
         GlobalDiagnosticsContext.Set(AppLogGdcKey, ResolveAppLogFile(appLogPath));
         GlobalDiagnosticsContext.Set(ParserLogGdcKey, ResolveParserLogFile(parserLogPath));
+
+        ApplyPendingStartupLimits();
 
         // Путь внутреннего лога NLog резолвим здесь, а не в nlog.config: его упрощённый парсер
         // не понимает ${specialfolder:folder=...} и создаёт папку с буквальным именем плейсхолдера.
@@ -170,11 +188,17 @@ public static class LogConfiguration
     /// Применяет пути логов, прочитав их напрямую из settings.json (без DI). Вызывается из
     /// Program.Main ДО первой записи — чтобы стартовые логи (в т.ч. парсера) сразу шли в
     /// настроенную папку, а не в каталог по умолчанию. При ошибке — пути по умолчанию.
+    /// Лимиты логов (размер/архивы/сжатие/уровень) применить ЗДЕСЬ нельзя: nlog.config ещё
+    /// не загружен (это делает ConfigureServices), поэтому они откладываются в статики и
+    /// применяются при первом <see cref="Apply"/> — уже после загрузки конфига.
     /// </summary>
     public static void ApplyFromSettingsFile()
     {
         string? appLogPath = null;
         string? parserLogPath = null;
+        int? maxFileSizeMb = null, maxArchives = null;
+        bool? compress = null;
+        AppLogLevel? level = null;
 
         try
         {
@@ -193,6 +217,10 @@ public static class LogConfiguration
 
                 appLogPath = settings?.App?.AppLogPath;
                 parserLogPath = settings?.App?.ParserLogPath;
+                maxFileSizeMb = settings?.App?.LogMaxFileSizeMb;
+                maxArchives = settings?.App?.LogMaxArchives;
+                compress = settings?.App?.LogCompressArchives;
+                level = settings?.App?.LogAppLevel;
             }
         }
         catch
@@ -201,7 +229,108 @@ public static class LogConfiguration
         }
 
         Apply(appLogPath, parserLogPath);
+
+        // Дефолт (10/30) здесь не подставляем: отсутствующий в settings.json ключ десериализуется
+        // нулём, и Coerce-функции ApplyLogLimits сами сведут 0/отрицательное к дефолту. null
+        // (нет файла настроек) — лимиты и так стоят в nlog.config.
+        if (maxFileSizeMb.HasValue || maxArchives.HasValue || compress.HasValue || level.HasValue)
+            _pendingLimits = (maxFileSizeMb ?? 0, maxArchives ?? 0, compress ?? true, level ?? AppLogLevel.Debug);
     }
+
+    // Лимиты, прочитанные ApplyFromSettingsFile до загрузки nlog.config; применяются первым Apply().
+    private static (int MaxFileSizeMb, int MaxArchives, bool Compress, AppLogLevel Level)? _pendingLimits;
+
+    /// <summary>
+    /// Применяет отложенные стартовые лимиты к уже загруженной конфигурации NLog и сбрасывает их.
+    /// Вызывается из <see cref="Apply"/> (после ConfigureServices, когда nlog.config загружен).
+    /// </summary>
+    private static void ApplyPendingStartupLimits()
+    {
+        if (_pendingLimits is not { } limits)
+            return;
+
+        _pendingLimits = null;
+        ApplyLogLimits(limits.MaxFileSizeMb, limits.MaxArchives, limits.Compress, limits.Level);
+    }
+
+    /// <summary>
+    /// Применяет лимиты логов к живой конфигурации NLog: размер ротации и потолок архивов
+    /// на оба File-таргета (logfile/parserfile), уровень — на правило app-лога (правила
+    /// парсерного лога final=true и не трогаются: его Debug — канал диагностики парсинга).
+    /// Вызывается из окна настроек сразу после сохранения — без перезапуска приложения
+    /// (keepFileOpen=false: таргеты подхватывают свойства на следующей записи).
+    /// Не бросает исключений: сбой применения логируется и не мешает сохранению настроек.
+    /// </summary>
+    public static void ApplyLogLimits(int maxFileSizeMb, int maxArchives, bool compress, AppLogLevel level)
+    {
+        try
+        {
+            var configuration = LogManager.Configuration;
+            if (configuration == null)
+            {
+                Logger.Warn("Cannot apply log limits: NLog configuration is not loaded yet");
+                return;
+            }
+
+            ApplyLimitsTo(configuration, CoerceMaxSizeBytes(maxFileSizeMb), CoerceMaxArchives(maxArchives));
+            ApplyLogLevelTo(configuration, level);
+            LogManager.ReconfigExistingLoggers();
+            Logger.Info("Log limits applied: max file {SizeMb} MB, max archives {MaxArchives}, compress {Compress}, app level {Level}",
+                maxFileSizeMb, maxArchives, compress, level);
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn(ex, "Failed to apply log limits");
+        }
+    }
+
+    /// <summary>Размер ротации в байтах: ≤0 (ключ отсутствует в settings.json) → дефолт 10 МБ,
+    /// сверх — кламп в 1..1024 МБ.</summary>
+    internal static long CoerceMaxSizeBytes(int maxFileSizeMb) =>
+        (maxFileSizeMb <= 0 ? 10 : Math.Clamp(maxFileSizeMb, 1, 1024)) * 1024L * 1024L;
+
+    /// <summary>Число архивов: ≤0 → дефолт 30, сверх — кламп в 1..1000.</summary>
+    internal static int CoerceMaxArchives(int maxArchives) =>
+        maxArchives <= 0 ? 30 : Math.Clamp(maxArchives, 1, 1000);
+
+    /// <summary>Мутирует таргеты логов в КОНКРЕТНОЙ конфигурации (публичная для тестов —
+    /// чистая относительно глобального LogManager).</summary>
+    internal static void ApplyLimitsTo(LoggingConfiguration configuration, long sizeBytes, int maxArchives)
+    {
+        foreach (var name in new[] { "logfile", "parserfile" })
+        {
+            if (configuration.FindTargetByName<FileTarget>(name) is not { } target)
+                continue;
+
+            target.ArchiveAboveSize = sizeBytes;
+            target.MaxArchiveFiles = maxArchives;
+        }
+    }
+
+    /// <summary>Правило app-лога: единственное имя "*" (парсерные правила перехватывают свои
+    /// логгеры раньше и помечены final — их уровень не меняется).</summary>
+    internal static LoggingRule? FindAppLogRule(LoggingConfiguration configuration) =>
+        configuration.LoggingRules.FirstOrDefault(r => r.LoggerNamePattern == "*" && !r.Final);
+
+    /// <summary>Ставит минимальный уровень правила app-лога в КОНКРЕТНОЙ конфигурации.
+    /// NLog 6: API — SetLoggingLevels(min, max) (свойства LevelMinLevel из NLog 5 удалены),
+    /// верхняя граница — Off (выше Fatal в порядковой шкале, «все уровни»).</summary>
+    internal static void ApplyLogLevelTo(LoggingConfiguration configuration, AppLogLevel level)
+    {
+        if (FindAppLogRule(configuration) is not { } rule)
+            return;
+
+        rule.SetLoggingLevels(ToNLogLevel(level), LogLevel.Off);
+    }
+
+    internal static LogLevel ToNLogLevel(AppLogLevel level) => level switch
+    {
+        AppLogLevel.Trace => LogLevel.Trace,
+        AppLogLevel.Info => LogLevel.Info,
+        AppLogLevel.Warn => LogLevel.Warn,
+        _ => LogLevel.Debug
+    };
+
 
     /// <summary>
     /// Удаляет файл лога и его архивы (файлы в той же папке с тем же базовым именем).
@@ -249,9 +378,18 @@ public static class LogConfiguration
     /// при старте и раз в час — архивы, откачанные посреди долгой сессии, сожмутся при
     /// следующем проходе.
     /// </summary>
+    /// <param name="logFile">Сконфигурированный путь лога (базовое имя задаёт маску архивов).</param>
+    /// <param name="maxArchives">Потолок СУММАРНОГО числа архивов (.log + .gz) из настроек;
+    /// после сжатия старейшие архивы подрезаются, пока счёт не уложится. Активный файл
+    /// в счёт не входит и не удаляется никогда.</param>
+    /// <param name="compress">Настройка «сжимать архивы»: false — проход полностью выключен,
+    /// NLog сам держит .log-архивы в пределах своего maxArchiveFiles.</param>
     /// <returns>Число сжатых файлов.</returns>
-    public static int CompressRolledArchives(string logFile)
+    public static int CompressRolledArchives(string logFile, int maxArchives = 30, bool compress = true)
     {
+        if (!compress)
+            return 0;
+
         var path = Expand(logFile);
         var directory = Path.GetDirectoryName(path);
         if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
@@ -262,9 +400,11 @@ public static class LogConfiguration
         var active = Path.GetFileName(ResolveActiveLogFile(path));
         var compressed = 0;
 
-        foreach (var file in Directory.EnumerateFiles(directory, baseName + "*" + extension))
+        // Широкая маска baseName*: узкая «base*.log» не матчит .gz («.log.gz») — сжатые
+        // архивы стали бы невидимы для подрезки. Чужие суффиксы отсекает предикат.
+        foreach (var file in Directory.EnumerateFiles(directory, baseName + "*"))
         {
-            if (!IsBaseOrSequenceFile(Path.GetFileName(file), baseName, extension))
+            if (!IsTargetFileOrGzArchive(Path.GetFileName(file), baseName, extension))
                 continue;
 
             if (Path.GetFileName(file) == active || file.EndsWith(".gz", StringComparison.OrdinalIgnoreCase))
@@ -299,16 +439,67 @@ public static class LogConfiguration
         if (compressed > 0)
             Logger.Info("Compressed {Count} log archive(s) in {Directory}", compressed, directory);
 
+        PruneArchives(directory, baseName, extension, active, maxArchives);
         return compressed;
     }
 
-    /// <summary>Сжимает архивы обоих логов (приложение + парсер). Не бросает исключений.</summary>
-    public static void CompressArchives(string? appLogPath, string? parserLogPath)
+    /// <summary>
+    /// Подрезка архивов до суммарного потолка из настроек (.log-архивы + .gz): удаляет
+    /// старейшие по времени записи, пока счёт не уложится в <paramref name="maxArchives"/>.
+    /// Активный файл исключён из списка и защищён от удаления. Сбой на одном файле не
+    /// останавливает обход — недоступный сейчас файл просто переживёт до следующего прохода.
+    /// </summary>
+    private static void PruneArchives(string directory, string baseName, string extension,
+        string active, int maxArchives)
     {
-        try { CompressRolledArchives(ResolveAppLogFile(appLogPath)); }
+        List<(string Path, DateTime WriteUtc)> archives;
+        try
+        {
+            // Та же широкая маска, что у сжатия: иначе .gz-архивы не попали бы в счёт потолка.
+            archives = Directory
+                .EnumerateFiles(directory, baseName + "*")
+                .Where(f => IsTargetFileOrGzArchive(Path.GetFileName(f), baseName, extension))
+                .Where(f => Path.GetFileName(f) != active)
+                .Select(f => (f, File.GetLastWriteTimeUtc(f)))
+                .OrderBy(a => a.Item2)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn(ex, "Failed to enumerate log archives for pruning in {Directory}", directory);
+            return;
+        }
+
+        var pruned = 0;
+        // Список отсортирован по возрастанию mtime — старейшие в начале; держим cap новейших.
+        var excess = Math.Max(0, archives.Count - Math.Max(0, maxArchives));
+        foreach (var (file, _) in archives.Take(excess))
+        {
+            try
+            {
+                File.Delete(file);
+                pruned++;
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(ex, "Failed to prune log archive {File}", file);
+            }
+        }
+
+        if (pruned > 0)
+            Logger.Info("Pruned {Count} log archive(s) beyond the {Cap} archive cap in {Directory}",
+                pruned, maxArchives, directory);
+    }
+
+    /// <summary>Сжимает и подрезает архивы обоих логов (приложение + парсер) по настройкам.
+    /// Не бросает исключений.</summary>
+    public static void CompressArchives(string? appLogPath, string? parserLogPath,
+        int maxArchives = 30, bool compress = true)
+    {
+        try { CompressRolledArchives(ResolveAppLogFile(appLogPath), maxArchives, compress); }
         catch (Exception ex) { Logger.Warn(ex, "Log archive compression failed for application log"); }
 
-        try { CompressRolledArchives(ResolveParserLogFile(parserLogPath)); }
+        try { CompressRolledArchives(ResolveParserLogFile(parserLogPath), maxArchives, compress); }
         catch (Exception ex) { Logger.Warn(ex, "Log archive compression failed for parser log"); }
     }
 

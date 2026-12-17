@@ -111,7 +111,6 @@
   "Settings.Storage.Folder": "Storage folder",
   "Settings.Storage.Folder.Desc": "Folder for the event store file (events.db). Empty = default app folder.",
   "Settings.Section.Logs": "Logs",
-  "Settings.Logs.RestartWarning": "Changing log file paths takes full effect only after restarting the application (the parser log is initialized at startup).",
   "Settings.AppLogFile": "Application log file",
   "Settings.Placeholder.AppLog": "Default (logs/application.log)",
   "Settings.ParserLogFile": "Parser log file",
@@ -843,5 +842,15 @@
   "Crash.Notice.Exception": "Exception",
   "Crash.Notice.OpenLog": "Open log",
   "Crash.Notice.OpenFolder": "Open logs folder",
-  "Crash.Notice.Dismiss": "Got it"
+  "Crash.Notice.Dismiss": "Got it",
+  "Settings.Logs.ApplyHint": "Paths and limits are applied immediately after saving — no restart needed. Note: the parser log level stays Debug (it is the parser diagnostics channel).",
+  "Settings.Logs.MaxFileSize": "Max log file size (MB)",
+  "Settings.Logs.MaxArchives": "Max stored archives",
+  "Settings.Logs.Level": "Application log level",
+  "Settings.Logs.Compress": "Compress rolled archives",
+  "Settings.Logs.MaxFileSize.Desc": "Rotate the log file when it exceeds this size (1–1024 MB). Shared by both logs.",
+  "Settings.Logs.MaxArchives.Desc": "Total number of stored archives (.log + .gz) per log; the oldest ones are pruned (1–1000).",
+  "Settings.Logs.Level.Desc": "Minimum level written to the application log. The parser log always stays Debug (its diagnostics channel).",
+  "Settings.Logs.Compress.Desc": "gzip old archives on start and hourly. Off — archives remain plain .log files.",
+  "Settings.Logs.LimitsHeader": "Rotation & storage limits"
 }

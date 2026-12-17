@@ -97,6 +97,23 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
 
     [ObservableProperty] private string _parserLogPath = string.Empty;
 
+    /// <summary>Максимальный размер одного лог-файла до ротации, МБ. Общий для app- и парсерного лога.
+    /// int? — тип NumericUpDown.Value (паттерн EventLimit).</summary>
+    [ObservableProperty] private int? _logMaxFileSizeMb = 10;
+
+    /// <summary>Потолок суммарного числа архивов (.log + .gz) на один лог.</summary>
+    [ObservableProperty] private int? _logMaxArchives = 30;
+
+    /// <summary>Сжимать откачанные архивы в .gz.</summary>
+    [ObservableProperty] private bool _logCompressArchives = true;
+
+    /// <summary>Уровень логирования приложения (парсерный лог всегда Debug).</summary>
+    [ObservableProperty] private AppLogLevel _selectedLogLevel = AppLogLevel.Debug;
+
+    /// <summary>Варианты уровня логирования для ComboBox (в порядке глубины: Trace — самый болтливый).</summary>
+    public IReadOnlyList<AppLogLevel> AvailableLogLevels { get; } =
+        [AppLogLevel.Trace, AppLogLevel.Debug, AppLogLevel.Info, AppLogLevel.Warn];
+
     #endregion
 
     #region UI Sections
@@ -174,6 +191,11 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
         app.ReportsPath = ReportsPath?.Trim() ?? string.Empty;
         app.AppLogPath = AppLogPath?.Trim() ?? string.Empty;
         app.ParserLogPath = ParserLogPath?.Trim() ?? string.Empty;
+        // Клампим ДО записи в настройки: в файле хранится валидное значение, а не сырое из поля.
+        app.LogMaxFileSizeMb = Math.Clamp(LogMaxFileSizeMb ?? 10, 1, 1024);
+        app.LogMaxArchives = Math.Clamp(LogMaxArchives ?? 30, 1, 1000);
+        app.LogCompressArchives = LogCompressArchives;
+        app.LogAppLevel = SelectedLogLevel;
         app.StorageMode = SelectedStorageMode?.Mode ?? StorageMode.Session;
         app.StoragePath = StoragePath?.Trim() ?? string.Empty;
         app.UpdateCheckEnabled = UpdateCheckEnabled;
@@ -193,6 +215,12 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
 
         // Применяем пути логов: File-таргеты NLog переключатся на новый путь со следующей записи.
         LogConfiguration.Apply(app.AppLogPath, app.ParserLogPath);
+
+        // Лимиты логов (размер/архивы/сжатие/уровень) — сразу, без перезапуска.
+        LogConfiguration.ApplyLogLimits(app.LogMaxFileSizeMb, app.LogMaxArchives, app.LogCompressArchives, app.LogAppLevel);
+
+        // Новый потолок архивов действует и на уже накопленные архивы — подрезаем немедленно.
+        LogConfiguration.CompressArchives(app.AppLogPath, app.ParserLogPath, app.LogMaxArchives, app.LogCompressArchives);
 
         Logger.Info("Settings saved from settings window");
 
@@ -728,6 +756,10 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
         ReportsPath = app.ReportsPath;
         AppLogPath = app.AppLogPath;
         ParserLogPath = app.ParserLogPath;
+        LogMaxFileSizeMb = app.LogMaxFileSizeMb;
+        LogMaxArchives = app.LogMaxArchives;
+        LogCompressArchives = app.LogCompressArchives;
+        SelectedLogLevel = app.LogAppLevel;
         SelectedStorageMode = AvailableStorageModes.FirstOrDefault(o => o.Mode == app.StorageMode)
                               ?? AvailableStorageModes[0];
         StoragePath = app.StoragePath;
@@ -752,6 +784,10 @@ public partial class SettingsWindowViewModel : ViewModelBase, IDialogViewModel
             ReportsPath = ReportsPath?.Trim() ?? string.Empty,
             AppLogPath = AppLogPath?.Trim() ?? string.Empty,
             ParserLogPath = ParserLogPath?.Trim() ?? string.Empty,
+            LogMaxFileSizeMb = Math.Clamp(LogMaxFileSizeMb ?? 10, 1, 1024),
+            LogMaxArchives = Math.Clamp(LogMaxArchives ?? 30, 1, 1000),
+            LogCompressArchives = LogCompressArchives,
+            LogAppLevel = SelectedLogLevel,
             StorageMode = SelectedStorageMode?.Mode ?? StorageMode.Session,
             StoragePath = StoragePath?.Trim() ?? string.Empty,
             UpdateCheckEnabled = UpdateCheckEnabled
