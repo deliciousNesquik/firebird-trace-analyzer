@@ -13,6 +13,7 @@ contain, and how to share them without leaking more than you intended.
 | `application*.log` | Everything the app does: opening files, sorting, reports, settings, warnings and errors. The **live** file is the newest one — see below. |
 | `parser*.log` | Parse diagnostics from the engine: per-line warnings with line numbers and short generic messages. |
 | `internal.log` | NLog's own diagnostics. Rarely needed — include it only when asked. |
+| `crash-reports/*.txt` | Reports written when a run ends fatally — version, time, exception, log path. Up to five are kept. |
 
 | OS | Folder |
 | --- | --- |
@@ -26,6 +27,25 @@ keeps writing to the newest one. The base `application.log` is therefore often *
 always take excerpts from the **newest** `application*.log` in the folder (the startup banner
 prints its exact path). Rotated archives (`*.log.gz`) live in the same folder; the size cap, the
 number of stored archives and compression are configured in the app settings (**Settings → Logs**).
+
+### Log settings
+
+**Settings → Logs** controls the limits shared by both logs. Everything applies on save, without a
+restart:
+
+| Setting | What it does |
+| --- | --- |
+| Max log file size (MB) | Rotate the log file when it exceeds this size (1–1024 MB). |
+| Max stored archives | Total number of stored archives per log, counting both `.log` and `.log.gz`; the oldest `.log.gz` are pruned beyond the cap (1–1000). |
+| Compress rolled archives | gzip old archives on start and hourly; when off, they remain plain `.log` files. |
+| Application log level | Verbosity of the application log, from Trace to Warn. The parser log always stays at Debug. |
+
+### After a fatal error
+
+If a run ends with a fatal error, the app writes a crash report into `crash-reports/` (next to the
+logs, up to five kept). The next successful startup shows a notice — version, time, the exception —
+with **Open log** and **Open logs folder** buttons. Attach the referenced log excerpt (and, if
+asked, the report file itself) to your issue.
 
 ## What can identify you
 
@@ -46,7 +66,8 @@ around it. Full files are rarely needed.
 
 > **Tip:** when a file loads with skipped blocks, the warning toast offers an **Open log** button
 > that opens the live log file (the newest `application*.log`) in your default text editor — the
-> excerpt starts there.
+> excerpt starts there. The skipped-blocks count is stored in the local events database, so it
+> survives restarts — a file reopened from history keeps its count.
 
 **Or sanitize the whole file.** The one-liners below replace SSH hosts, usernames, IP addresses
 and your home directory with placeholders:

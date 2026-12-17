@@ -6,6 +6,54 @@ description: Release notes for Firebird Trace Analyzer — every version, newest
 Release notes, newest first. Versions follow the project's git tags; minor releases are described in
 detail, patch releases summarized.
 
+## 1.20.0 — December 17, 2026
+
+This release puts per-table cost where it happens — on the finish cards — and moves log file
+management into the app settings. The test suite stands at 480 (162 parser + 318 app), all green.
+
+### New features
+
+- **Performance table on finish cards**: Statement, Procedure and Trigger finish cards (including
+  the failed variants) render Firebird's performance statistics — one row per touched table with
+  Natural / Index reads and Update / Insert / Delete / Backout / Purge / Expunge counters. Click a
+  column header to sort the rows; Ctrl+click (Cmd on macOS) adds a column to a multi-sort.
+- **Performance filters**: those counters are filterable — once every visible event carries a
+  performance table, a **Performance** category appears in the filter panel. `Table` is a
+  multi-select; the numeric counters are range filters with any-element semantics: an event matches
+  when **at least one** row of its statistics satisfies the bounds, so "Index Reads ≥ 10000" finds
+  the statements that hammered a hot table even when their other tables stayed quiet.
+- **Log settings**: **Settings → Logs** controls the limits shared by both logs — the max file size
+  before rotation (1–1024 MB), the max number of stored archives (1–1000, counting both `.log` and
+  `.log.gz`), compression on/off, and the application log level (the parser log always stays at
+  Debug — it is the diagnostics channel). Everything applies on save without a restart, and excess
+  `.log.gz` archives are pruned down to the cap (NLog alone counts only `.log`).
+- **Crash notice**: fatal-error handlers write a small crash report (version, time, exception, log
+  path) into `crash-reports/` next to the logs, up to five kept. If the previous run ended
+  fatally, the next startup shows a notice with the details and **Open log** / **Open logs folder**
+  buttons.
+- **Skipped-blocks counter persists**: the per-file count of skipped blocks is stored in the local
+  events database, so a file reopened from history keeps its yellow "−N" badge instead of losing
+  the number.
+- **User/system SQL tops**: the built-in "Top 5 Slowest Statements", "SQL by Total Execution Time"
+  and "SQL by Call Count" quick reports are each split into **User** and **System** variants
+  (catalog, monitoring and session statements), so aggregates stay clean without hand-made filters.
+
+### Fixed
+
+- `FilterType.Auto` resolves by the property's CLR type when the filter is built (enum →
+  multi-select, numbers → range, …) instead of silently dropping the field from the filter panel;
+  unsigned integer types resolve to a numeric range as well.
+- A defensive fix for a production crash ("Object must be of type Int32") seen when numeric range
+  bounds met a collection whose element runtime type changed between applies.
+- The live log file is resolved after NLog's daily rotation: **Open log**, the crash notice and the
+  startup banner use/print the newest `application*.log` instead of the frozen base file.
+- NLog 6 cannot parse `archiveAboveSize="10MB"` — the value is now in bytes. This removes the
+  stream of `NLogConfigurationException` in `internal.log` and restores base-file rotation.
+- `keepFileOpen=false` is set explicitly: NLog 6 defaults to `true`, which silently lost up to a
+  second of log after an external delete and could make **Clear logs** leave a held file behind.
+- The parser statistics scrollbar no longer overlaps the content, and the About window centers its
+  label/value pairs as a unit.
+
 ## 1.19.0 — December 15, 2026
 
 This release adds an About window with a built-in update check. The test suite stands at 404

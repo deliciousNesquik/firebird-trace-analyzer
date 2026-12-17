@@ -41,6 +41,18 @@ clean, or include only one kind when investigating what pollutes a database. Not
 `SELECT … FROM RDB$DATABASE` probes (driver keepalives, `CURRENT_ROLE`/`CURRENT_USER` reads)
 count as **Catalog** — that is deliberate.
 
+### Performance tables
+
+Statement, procedure and trigger finish cards carry Firebird's performance statistics: one row per
+touched table, with natural/index reads and update/insert/delete/backout/purge/expunge counters.
+Click a column header to sort the rows; Ctrl+click (Cmd on macOS) adds a column to a multi-sort.
+
+The counters are filterable too. Once every visible event carries a performance table, a
+**Performance** category appears in the filter panel: `Table` filters by table name, and the
+numeric counters are range filters with **any-element** semantics — an event matches when at least
+one row of its statistics satisfies the bounds. To find the statements hammering a hot table, set a
+lower bound on **Index Reads** and check the **Table** multi-select.
+
 ## Sorting
 
 Sort the visible events by any discovered field, ascending or descending. Sorting is **stable** —
